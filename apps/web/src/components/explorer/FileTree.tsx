@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Tree, type TreeApi, type NodeApi } from 'react-arborist';
 import type { FSNode } from '../../types/fileSystem';
-import { FilePlus, FolderPlus, RefreshCw, ChevronsDownUp } from 'lucide-react';
+import { FilePlus, FolderPlus, RefreshCw, ChevronsDownUp, Download, Upload } from 'lucide-react';
 import { useFileSystemStore } from '../../stores/fileSystemStore';
 import { useEditorStore } from '../../stores/editorStore';
 import { getLanguageFromExt, joinPaths } from '@web-code-editor/shared';
 import { FileTreeNode } from './FileTreeNode';
 import { FileContextMenu } from './FileContextMenu';
 import { FileTreeContext } from './FileTreeContext';
+import { exportProject, importProject } from '../../services/zipService';
 
 function injectCreatingNode(
   nodes: FSNode[],
@@ -52,7 +53,9 @@ function injectCreatingNode(
 export const FileTree: React.FC = () => {
   const treeRef = useRef<TreeApi<FSNode>>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [dimensions, setDimensions] = useState({ width: 240, height: 400 });
+  const [isDraggingOver, setIsDraggingOver] = useState<boolean>(false);
 
   const {
     fileTree,
@@ -259,6 +262,48 @@ export const FileTree: React.FC = () => {
     setContextMenu({ x: e.clientX, y: e.clientY, node: null });
   }, []);
 
+  const handleExportZip = useCallback(async () => {
+    await exportProject('workspace.zip');
+  }, []);
+
+  const handleFileInputChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        await importProject(file);
+        e.target.value = '';
+      }
+    },
+    []
+  );
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    if (e.dataTransfer.types.includes('Files')) {
+      e.preventDefault();
+      e.stopPropagation();
+      setIsDraggingOver(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDraggingOver(false);
+  }, []);
+
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const file = e.dataTransfer.files[0];
+      if (file.name.endsWith('.zip')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsDraggingOver(false);
+        await importProject(file);
+        return;
+      }
+    }
+    setIsDraggingOver(false);
+  }, []);
+
   const contextValue = useMemo(
     () => ({
       onContextMenu: handleNodeContextMenu,
@@ -302,14 +347,48 @@ export const FileTree: React.FC = () => {
             >
               <ChevronsDownUp size={13} />
             </button>
+            <button
+              onClick={handleExportZip}
+              title="Export Workspace as ZIP"
+              className="p-1 hover:bg-vscode-hover rounded text-vscode-textMuted hover:text-white transition-colors"
+            >
+              <Download size={13} />
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              title="Import ZIP into Workspace"
+              className="p-1 hover:bg-vscode-hover rounded text-vscode-textMuted hover:text-white transition-colors"
+            >
+              <Upload size={13} />
+            </button>
           </div>
         </div>
 
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".zip"
+          onChange={handleFileInputChange}
+          className="hidden"
+        />
+
         <div
           ref={containerRef}
-          className="flex-1 w-full h-full min-h-0 overflow-hidden"
+          className={`flex-1 w-full h-full min-h-0 overflow-hidden relative ${
+            isDraggingOver ? 'ring-2 ring-vscode-focus ring-inset' : ''
+          }`}
           onContextMenu={handleContainerContextMenu}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
         >
+          {isDraggingOver && (
+            <div className="absolute inset-0 bg-vscode-focus/15 border-2 border-dashed border-vscode-focus flex items-center justify-center pointer-events-none z-20">
+              <span className="bg-vscode-sidebar px-2.5 py-1 rounded text-xs text-white shadow font-medium">
+                Drop ZIP to import
+              </span>
+            </div>
+          )}
           {fileTree.length === 0 && !creating ? (
             <div className="flex flex-col items-center justify-center p-6 text-center text-vscode-textMuted text-xs">
               <p className="mb-2">No files in workspace</p>

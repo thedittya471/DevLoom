@@ -14,6 +14,7 @@ import {
   Save,
   X,
   Code2,
+  Download,
 } from 'lucide-react';
 import { useUIStore } from '../../stores/uiStore';
 import { useEditorStore } from '../../stores/editorStore';
@@ -22,6 +23,7 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { FileIcon } from '../explorer/FileIcon';
 import type { FSNode } from '../../types/fileSystem';
 import { getLanguageFromExt } from '@web-code-editor/shared';
+import { exportProject } from '../../services/zipService';
 
 function flattenFiles(nodes: FSNode[]): FSNode[] {
   const result: FSNode[] = [];
@@ -277,6 +279,17 @@ export const CommandPalette: React.FC = () => {
                       <span>File: Save Current File</span>
                     </div>
                     <span className="text-[10px] text-vscode-textMuted font-mono">⌘S</span>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="File: Export Project as ZIP"
+                    onSelect={() => executeAction(() => exportProject('workspace.zip'))}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Download size={14} />
+                      <span>File: Export Project as ZIP</span>
+                    </div>
                   </Command.Item>
 
                   <Command.Item
