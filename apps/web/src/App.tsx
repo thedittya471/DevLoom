@@ -1,18 +1,46 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useEditorStore } from './stores/editorStore';
 import { useFileSystemStore } from './stores/fileSystemStore';
 import { useUIStore } from './stores/uiStore';
 import { useSettingsStore } from './stores/settingsStore';
+import { fileSystemService, fileSystemAdapter } from './services/fileSystem';
 
 export default function App() {
-  const { openTabs, activeTabId } = useEditorStore();
-  const { fileTree } = useFileSystemStore();
+  const { openTabs, activeTabId, openFile } = useEditorStore();
+  const { fileTree, setAdapter, loadTree } = useFileSystemStore();
   const { sidebarView, sidebarOpen, panelOpen, toggleSidebar, togglePanel } = useUIStore();
   const { fontSize, theme } = useSettingsStore();
+  const isInitialized = useRef(false);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme !== 'vs-light');
   }, [theme]);
+
+  useEffect(() => {
+    if (isInitialized.current) return;
+    isInitialized.current = true;
+
+    setAdapter(fileSystemAdapter);
+
+    const init = async () => {
+      await fileSystemService.initSampleProject();
+      await loadTree();
+
+      const sampleHtml = '/welcome/index.html';
+      if (await fileSystemService.exists(sampleHtml)) {
+        const content = await fileSystemService.readFile(sampleHtml);
+        openFile({
+          id: sampleHtml,
+          path: sampleHtml,
+          name: 'index.html',
+          language: 'html',
+          content,
+        });
+      }
+    };
+
+    init().catch(console.error);
+  }, [setAdapter, loadTree, openFile]);
 
   return (
     <div className="flex h-screen w-screen flex-col bg-vscode-bg text-vscode-text font-sans">
@@ -47,7 +75,7 @@ export default function App() {
           <section className="w-60 border-r border-vscode-border bg-vscode-sidebar flex flex-col p-3 text-xs text-vscode-textMuted">
             <span className="font-semibold text-vscode-text">EXPLORER</span>
             <div className="mt-2 text-vscode-textMuted">
-              {fileTree.length === 0 ? 'No files loaded' : `${fileTree.length} items`}
+              {fileTree.length === 0 ? 'Loading files...' : `${fileTree.length} items in root`}
             </div>
           </section>
         )}
