@@ -13,4 +13,16 @@ export default defineConfig({
     port: 5173,
     host: true,
   },
+  build: {
+    chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom'],
+          monaco: ['@monaco-editor/react'],
+          icons: ['lucide-react'],
+        },
+      },
+    },
+  },
 });

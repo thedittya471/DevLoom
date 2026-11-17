@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
+    "test": "turbo run test",
     "dev:web": "cd apps/web && npm run dev",
     "dev:server": "cd apps/server && npm run dev"
   },
