@@ -1,0 +1,17 @@
+{
+  "name": "web-code-editor",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "dev:web": "cd apps/web && npm run dev",
+    "dev:server": "cd apps/server && npm run dev"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0"
+  }
+}
