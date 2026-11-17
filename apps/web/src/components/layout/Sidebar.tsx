@@ -1,6 +1,7 @@
 import { useUIStore } from '../../stores/uiStore';
 import { MoreHorizontal } from 'lucide-react';
 import { FileTree } from '../explorer/FileTree';
+import { GitPanel } from '../git/GitPanel';
 
 export function Sidebar() {
   const { sidebarView } = useUIStore();
@@ -39,11 +40,7 @@ export function Sidebar() {
           </div>
         )}
 
-        {sidebarView === 'git' && (
-          <div className="p-3 text-xs text-vscode-textMuted overflow-y-auto">
-            <div>No changes detected</div>
-          </div>
-        )}
+        {sidebarView === 'git' && <GitPanel />}
 
         {sidebarView === 'ai' && (
           <div className="p-3 text-xs text-vscode-textMuted overflow-y-auto">

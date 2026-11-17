@@ -37,6 +37,32 @@ router.post('/add', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
+router.post('/reset', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { path: targetPath, files } = req.body;
+    const result = await gitService.reset(targetPath, files);
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/show', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const targetPath = (req.query.path as string) || undefined;
+    const file = req.query.file as string;
+    const revision = (req.query.revision as string) || 'HEAD';
+    if (!file) {
+      res.status(400).json({ error: 'file is required' });
+      return;
+    }
+    const content = await gitService.show(targetPath, file, revision);
+    res.json({ content });
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/commit', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { path: targetPath, message, author } = req.body;

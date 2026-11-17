@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { FileIcon } from '../explorer/FileIcon';
 import { useEditorStore } from '../../stores/editorStore';
 import { useFileSystemStore } from '../../stores/fileSystemStore';
+import { useGitStore } from '../../stores/gitStore';
 import { cn } from '../../lib/utils';
 
 interface EditorTabProps {
@@ -37,7 +38,10 @@ export const EditorTab: React.FC<EditorTabProps> = ({ tab, isActive }) => {
 
   return (
     <div
-      onClick={() => setActiveTab(tab.id)}
+      onClick={() => {
+        useGitStore.getState().closeDiff();
+        setActiveTab(tab.id);
+      }}
       onMouseDown={handleMouseDown}
       className={cn(
         'group h-full px-3 flex items-center gap-2 border-r border-vscode-border/40 text-xs cursor-pointer min-w-[120px] max-w-[200px] select-none transition-colors shrink-0',

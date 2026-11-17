@@ -1,9 +1,11 @@
 import { Files, Search, GitBranch, Bot, Settings, User } from 'lucide-react';
 import { useUIStore, type SidebarView } from '../../stores/uiStore';
+import { useGitStore } from '../../stores/gitStore';
 import { cn } from '../../lib/utils';
 
 export function ActivityBar() {
   const { sidebarView, sidebarOpen, setSidebarView, toggleSettings, settingsOpen } = useUIStore();
+  const changeCount = useGitStore((s) => s.status.length);
 
   const navItems: Array<{ id: SidebarView; label: string; icon: typeof Files }> = [
     { id: 'explorer', label: 'Explorer (Ctrl+Shift+E)', icon: Files },
@@ -35,6 +37,11 @@ export function ActivityBar() {
                 <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-white" />
               )}
               <Icon size={22} strokeWidth={1.5} />
+              {item.id === 'git' && changeCount > 0 && (
+                <span className="absolute bottom-1 right-1 bg-vscode-accent text-white text-[9px] font-bold px-1 rounded-full min-w-[14px] text-center leading-tight">
+                  {changeCount}
+                </span>
+              )}
             </button>
           );
         })}

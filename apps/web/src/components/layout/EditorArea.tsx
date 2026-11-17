@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect } from 'react';
 import { useEditorStore } from '../../stores/editorStore';
+import { useGitStore } from '../../stores/gitStore';
 import { EditorTabs } from '../editor/EditorTabs';
 import { Breadcrumbs } from '../editor/Breadcrumbs';
 import { MonacoEditor } from '../editor/MonacoEditor';
+import { DiffViewer } from '../git/DiffViewer';
 
 export function EditorArea() {
   const { openTabs, activeTabId, setActiveTab, closeTab } = useEditorStore();
+  const { isDiffOpen } = useGitStore();
 
   const cycleTabs = useCallback(
     (direction: 'next' | 'prev') => {
@@ -43,11 +46,17 @@ export function EditorArea() {
 
   return (
     <div className="h-full w-full bg-vscode-editor flex flex-col select-none overflow-hidden">
-      <EditorTabs />
-      <Breadcrumbs />
-      <div className="flex-1 relative flex flex-col min-h-0 overflow-hidden">
-        <MonacoEditor />
-      </div>
+      {isDiffOpen ? (
+        <DiffViewer />
+      ) : (
+        <>
+          <EditorTabs />
+          <Breadcrumbs />
+          <div className="flex-1 relative flex flex-col min-h-0 overflow-hidden">
+            <MonacoEditor />
+          </div>
+        </>
+      )}
     </div>
   );
 }

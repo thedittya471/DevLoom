@@ -58,15 +58,29 @@ async function runGitTest() {
     assert.equal(branchStatus.branch, 'feature/test-branch');
     console.log('✓ Switched to feature/test-branch.');
 
-    // 6. Diff check
-    console.log('[6/6] Testing diff on modified file...');
+    // 6. Diff & Show & Reset check
+    console.log('[6/7] Testing diff and show...');
     await fs.writeFile(path.join(testDir, 'sample.txt'), 'Hello Git Modified\n');
     const diff = await gitService.diff(testDir);
     assert.ok(diff.includes('+Hello Git Modified'));
-    console.log('✓ Diff accurately generated.');
+    const headContent = await gitService.show(testDir, 'sample.txt', 'HEAD');
+    assert.equal(headContent.trim(), 'Hello Git');
+    const worktreeContent = await gitService.show(testDir, 'sample.txt', 'WORKTREE');
+    assert.equal(worktreeContent.trim(), 'Hello Git Modified');
+    console.log('✓ Diff and show accurately generated.');
+
+    // 7. Staging and Reset
+    console.log('[7/7] Testing staging and unstage/reset...');
+    await gitService.add(testDir, 'sample.txt');
+    let stagedStatus = await gitService.status(testDir);
+    assert.equal(stagedStatus.status.find((f) => f.path === 'sample.txt')?.staged, true);
+    await gitService.reset(testDir, 'sample.txt');
+    let resetStatus = await gitService.status(testDir);
+    assert.equal(resetStatus.status.find((f) => f.path === 'sample.txt')?.staged, false);
+    console.log('✓ Reset verified.');
 
     console.log('\n==================================');
-    console.log('  COMMIT 22 VERIFICATION PASSED   ');
+    console.log('  COMMIT 24 GIT API VERIFIED      ');
     console.log('==================================');
   } finally {
     await fs.rm(testDir, { recursive: true, force: true }).catch(() => {});

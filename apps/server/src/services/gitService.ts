@@ -145,6 +145,43 @@ export class GitService {
     return { success: true };
   }
 
+  async reset(targetPath?: string, files?: string | string[]): Promise<{ success: boolean }> {
+    const git = this.getClient(targetPath);
+    try {
+      if (!files || files === '.' || (Array.isArray(files) && files.length === 0)) {
+        await git.reset(['--']);
+      } else {
+        const fileList = Array.isArray(files) ? files : [files];
+        await git.reset(['--', ...fileList]);
+      }
+    } catch {
+      try {
+        if (files && files !== '.') {
+          const fileList = Array.isArray(files) ? files : [files];
+          await git.raw(['rm', '--cached', '-r', '--', ...fileList]);
+        }
+      } catch {
+        // ignore fallback errors
+      }
+    }
+    return { success: true };
+  }
+
+  async show(targetPath?: string, file?: string, revision = 'HEAD'): Promise<string> {
+    const git = this.getClient(targetPath);
+    if (!file) return '';
+    try {
+      if (revision === 'WORKTREE') {
+        const fullPath = path.resolve(resolvePath(targetPath), file);
+        return await fs.readFile(fullPath, 'utf-8');
+      }
+      const ref = revision.startsWith(':') ? `${revision}${file}` : `${revision}:${file}`;
+      return await git.show([ref]);
+    } catch {
+      return '';
+    }
+  }
+
   async commit(
     targetPath?: string,
     message: string = '',

@@ -1,5 +1,6 @@
-import { GitBranch, AlertCircle, AlertTriangle, Bell, Radio } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Bell, Radio } from 'lucide-react';
 import { useEditorStore } from '../../stores/editorStore';
+import { BranchSelector } from '../git/BranchSelector';
 
 export function Statusbar() {
   const { openTabs, activeTabId } = useEditorStore();
@@ -8,10 +9,7 @@ export function Statusbar() {
   return (
     <footer className="h-6 bg-vscode-statusbar text-white px-3 flex items-center justify-between text-[11px] select-none shrink-0 font-sans">
       <div className="flex items-center gap-3">
-        <button className="flex items-center gap-1 hover:bg-black/10 px-1 py-0.5 rounded transition-colors">
-          <GitBranch size={12} />
-          <span>main*</span>
-        </button>
+        <BranchSelector />
 
         <button className="flex items-center gap-1 hover:bg-black/10 px-1 py-0.5 rounded transition-colors">
           <Radio size={12} className="text-white/80" />
