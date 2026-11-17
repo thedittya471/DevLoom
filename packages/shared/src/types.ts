@@ -227,6 +227,15 @@ export interface GitState {
 
 export type AIProvider = 'ollama' | 'groq' | 'gemini' | 'openai';
 
+export interface AIProviderStatus {
+  id: AIProvider;
+  name: string;
+  available: boolean;
+  model: string;
+  isDefault?: boolean;
+  error?: string;
+}
+
 export interface GhostSuggestion {
   id: string;
   requestId: string;
@@ -272,6 +281,22 @@ export interface AICompletionRequest {
   openFilePaths?: string[];
   maxTokens?: number;
   temperature?: number;
+}
+
+export interface AIChatRequest {
+  messages: Array<{ role: AIChatRole; content: string }>;
+  provider?: AIProvider;
+  context?: {
+    currentFile?: {
+      path: string;
+      content: string;
+      language?: string;
+      selectedText?: string;
+    };
+    openFiles?: Array<{ path: string; content?: string }>;
+  };
+  temperature?: number;
+  maxTokens?: number;
 }
 
 // ============================================================================

@@ -10,6 +10,7 @@ import { handleTerminalConnection } from './ws/terminalHandler.js';
 import { terminalService } from './services/terminalService.js';
 import { gitRouter } from './routes/git.js';
 import { authRouter } from './routes/auth.js';
+import { aiRouter } from './routes/ai.js';
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.get('/api/problems', (_req, res) => {
 
 app.use('/api/git', gitRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/ai', aiRouter);
 
 app.use(errorHandler);
 
