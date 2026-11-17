@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { useEditorStore } from '../../stores/editorStore';
 import { EditorTabs } from '../editor/EditorTabs';
+import { Breadcrumbs } from '../editor/Breadcrumbs';
 import { MonacoEditor } from '../editor/MonacoEditor';
 
 export function EditorArea() {
@@ -43,6 +44,7 @@ export function EditorArea() {
   return (
     <div className="h-full w-full bg-vscode-editor flex flex-col select-none overflow-hidden">
       <EditorTabs />
+      <Breadcrumbs />
       <div className="flex-1 relative flex flex-col min-h-0 overflow-hidden">
         <MonacoEditor />
       </div>
