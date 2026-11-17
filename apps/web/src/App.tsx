@@ -6,6 +6,7 @@ import { EditorArea } from './components/layout/EditorArea';
 import { PanelArea } from './components/layout/PanelArea';
 import { Statusbar } from './components/layout/Statusbar';
 import { CommandPalette } from './components/command-palette/CommandPalette';
+import { SettingsModal } from './components/settings/SettingsModal';
 import { useKeybindings } from './lib/keybindings';
 import { useUIStore } from './stores/uiStore';
 import { useEditorStore } from './stores/editorStore';
@@ -88,6 +89,7 @@ export default function App() {
 
       <Statusbar />
       <CommandPalette />
+      <SettingsModal />
     </div>
   );
 }

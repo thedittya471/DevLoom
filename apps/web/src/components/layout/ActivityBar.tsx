@@ -3,7 +3,7 @@ import { useUIStore, type SidebarView } from '../../stores/uiStore';
 import { cn } from '../../lib/utils';
 
 export function ActivityBar() {
-  const { sidebarView, sidebarOpen, setSidebarView } = useUIStore();
+  const { sidebarView, sidebarOpen, setSidebarView, toggleSettings, settingsOpen } = useUIStore();
 
   const navItems: Array<{ id: SidebarView; label: string; icon: typeof Files }> = [
     { id: 'explorer', label: 'Explorer (Ctrl+Shift+E)', icon: Files },
@@ -48,8 +48,14 @@ export function ActivityBar() {
           <User size={20} strokeWidth={1.5} />
         </button>
         <button
-          title="Settings"
-          className="w-12 h-10 flex items-center justify-center text-vscode-textMuted hover:text-vscode-text transition-colors"
+          title="Settings (⌘,)"
+          onClick={toggleSettings}
+          className={cn(
+            'w-12 h-10 flex items-center justify-center transition-colors',
+            settingsOpen
+              ? 'text-vscode-activeText bg-vscode-hover'
+              : 'text-vscode-textMuted hover:text-vscode-text'
+          )}
         >
           <Settings size={20} strokeWidth={1.5} />
         </button>

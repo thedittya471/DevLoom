@@ -8,6 +8,9 @@ export function useKeybindings() {
     openCommandPalette,
     toggleSidebar,
     togglePanel,
+    settingsOpen,
+    setSettingsOpen,
+    toggleSettings,
   } = useUIStore();
 
   useEffect(() => {
@@ -21,15 +24,23 @@ export function useKeybindings() {
       } else if (modifier && !e.shiftKey && e.key.toLowerCase() === 'p') {
         e.preventDefault();
         openCommandPalette('');
+      } else if (modifier && e.key === ',') {
+        e.preventDefault();
+        toggleSettings();
       } else if (modifier && e.key.toLowerCase() === 'b') {
         e.preventDefault();
         toggleSidebar();
       } else if (e.ctrlKey && e.key === '`') {
         e.preventDefault();
         togglePanel();
-      } else if (e.key === 'Escape' && commandPaletteOpen) {
-        e.preventDefault();
-        setCommandPaletteOpen(false);
+      } else if (e.key === 'Escape') {
+        if (commandPaletteOpen) {
+          e.preventDefault();
+          setCommandPaletteOpen(false);
+        } else if (settingsOpen) {
+          e.preventDefault();
+          setSettingsOpen(false);
+        }
       }
     };
 
@@ -41,5 +52,8 @@ export function useKeybindings() {
     openCommandPalette,
     toggleSidebar,
     togglePanel,
+    settingsOpen,
+    setSettingsOpen,
+    toggleSettings,
   ]);
 }

@@ -13,6 +13,7 @@ interface UIState {
   panelTab: PanelTab;
   commandPaletteOpen: boolean;
   commandPaletteInitialFilter: string;
+  settingsOpen: boolean;
   theme: Theme;
   setSidebarView: (view: SidebarView) => void;
   toggleSidebar: () => void;
@@ -22,6 +23,8 @@ interface UIState {
   setPanelTab: (tab: PanelTab) => void;
   setCommandPaletteOpen: (open: boolean) => void;
   openCommandPalette: (initialFilter?: string) => void;
+  setSettingsOpen: (open: boolean) => void;
+  toggleSettings: () => void;
   setTheme: (theme: Theme) => void;
 }
 
@@ -32,6 +35,7 @@ export const useUIStore = create<UIState>((set) => ({
   panelTab: 'terminal',
   commandPaletteOpen: false,
   commandPaletteInitialFilter: '>',
+  settingsOpen: false,
   theme: useSettingsStore.getState().theme || 'vs-dark',
 
   setSidebarView: (view: SidebarView) => {
@@ -69,6 +73,14 @@ export const useUIStore = create<UIState>((set) => ({
 
   openCommandPalette: (initialFilter: string = '>') => {
     set({ commandPaletteOpen: true, commandPaletteInitialFilter: initialFilter });
+  },
+
+  setSettingsOpen: (open: boolean) => {
+    set({ settingsOpen: open });
+  },
+
+  toggleSettings: () => {
+    set((state) => ({ settingsOpen: !state.settingsOpen }));
   },
 
   setTheme: (theme: Theme) => {

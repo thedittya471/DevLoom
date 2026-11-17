@@ -15,6 +15,7 @@ import {
   X,
   Code2,
   Download,
+  Settings as SettingsIcon,
 } from 'lucide-react';
 import { useUIStore } from '../../stores/uiStore';
 import { useEditorStore } from '../../stores/editorStore';
@@ -58,6 +59,7 @@ export const CommandPalette: React.FC = () => {
     toggleSidebar,
     togglePanel,
     setSidebarView,
+    setSettingsOpen,
   } = useUIStore();
 
   const {
@@ -385,6 +387,20 @@ export const CommandPalette: React.FC = () => {
                 <Command.Separator className="my-1 border-t border-vscode-border" />
 
                 <Command.Group heading="Preferences">
+                  <Command.Item
+                    value="Preferences: Open Settings"
+                    onSelect={() =>
+                      executeAction(() => setSettingsOpen(true))
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <SettingsIcon size={14} />
+                      <span>Preferences: Open Settings</span>
+                    </div>
+                    <span className="text-[10px] text-vscode-textMuted font-mono">⌘,</span>
+                  </Command.Item>
+
                   <Command.Item
                     value="Preferences: Color Theme"
                     onSelect={() => {
