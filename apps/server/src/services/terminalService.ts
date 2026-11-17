@@ -13,6 +13,30 @@ function getDefaultShell(): string {
   return os.platform() === 'darwin' ? '/bin/zsh' : '/bin/bash';
 }
 
+function resolveShell(requested?: string): string {
+  if (requested === 'node') {
+    return 'node';
+  }
+  if (requested === 'bash') {
+    return os.platform() === 'win32' ? 'bash.exe' : '/bin/bash';
+  }
+  if (requested === 'zsh') {
+    return os.platform() === 'win32' ? 'bash.exe' : '/bin/zsh';
+  }
+  if (requested && requested.trim().length > 0) {
+    return requested;
+  }
+  return getDefaultShell();
+}
+
+function getWorkspaceRoot(): string {
+  let dir = process.cwd();
+  if (dir.endsWith(path.join('apps', 'server')) || dir.endsWith('apps/server') || dir.endsWith('apps\\server')) {
+    dir = path.resolve(dir, '../..');
+  }
+  return dir;
+}
+
 export interface TerminalInstance {
   session: TerminalSession;
   ptyProcess: pty.IPty;
@@ -31,10 +55,10 @@ class TerminalService {
     env?: Record<string, string>;
   } = {}): TerminalInstance {
     const sessionId = options.sessionId || `term-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const shell = options.shell || getDefaultShell();
+    const shell = resolveShell(options.shell);
     const cols = options.cols || 80;
     const rows = options.rows || 24;
-    const cwd = options.cwd || process.cwd();
+    const cwd = options.cwd && options.cwd !== '/' ? options.cwd : getWorkspaceRoot();
 
     const ptyProcess = pty.spawn(shell, [], {
       name: 'xterm-256color',

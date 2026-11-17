@@ -111,12 +111,27 @@ export function useTerminal(session: TerminalSession) {
     termRef.current = term;
     fitAddonRef.current = fitAddon;
 
-    const connection = connectTerminal(session.id, {
-      onData: (data) => {
-        term.write(data);
-        useDiagnosticsStore.getState().parseCompilerOutput(data);
+    const handleFocus = () => {
+      term.focus();
+    };
+    container.addEventListener('click', handleFocus);
+    container.addEventListener('mousedown', handleFocus);
+
+    const connection = connectTerminal(
+      session.id,
+      {
+        onData: (data) => {
+          term.write(data);
+          useDiagnosticsStore.getState().parseCompilerOutput(data);
+        },
       },
-    });
+      {
+        cols: session.cols,
+        rows: session.rows,
+        cwd: session.cwd,
+        shell: session.shell,
+      }
+    );
 
     const dataDisposable = term.onData((data) => {
       connection.send(data);
@@ -145,6 +160,8 @@ export function useTerminal(session: TerminalSession) {
     }, 50);
 
     return () => {
+      container.removeEventListener('click', handleFocus);
+      container.removeEventListener('mousedown', handleFocus);
       resizeObserver.disconnect();
       dataDisposable.dispose();
       connection.close();

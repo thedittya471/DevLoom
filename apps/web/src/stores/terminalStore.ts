@@ -4,7 +4,7 @@ import type { TerminalSession } from '@web-code-editor/shared';
 interface TerminalState {
   terminals: TerminalSession[];
   activeTerminalId: string | null;
-  createTerminal: (name?: string, cwd?: string) => TerminalSession;
+  createTerminal: (name?: string, cwd?: string, shell?: string) => TerminalSession;
   closeTerminal: (id: string) => void;
   setActiveTerminal: (id: string) => void;
   renameTerminal: (id: string, name: string) => void;
@@ -15,15 +15,15 @@ export const useTerminalStore = create<TerminalState>((set, get) => ({
   terminals: [],
   activeTerminalId: null,
 
-  createTerminal: (name, cwd) => {
+  createTerminal: (name, cwd, shell = 'zsh') => {
     const existing = get().terminals;
     const count = existing.length + 1;
     const id = `term-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const newSession: TerminalSession = {
       id,
-      name: name || `bash ${count}`,
-      cwd: cwd || '/',
-      shell: 'bash',
+      name: name || `${shell} ${count}`,
+      cwd: cwd || '',
+      shell,
       createdAt: Date.now(),
       cols: 80,
       rows: 24,

@@ -8,8 +8,6 @@ import type {
   CreatePullRequestOptions,
   PullRequestResult,
 } from '@web-code-editor/shared';
-import git from 'isomorphic-git';
-import http from 'isomorphic-git/http/web';
 import { fileSystemService } from './fileSystem';
 import { ROOT_DIR } from '../lib/constants';
 
@@ -236,6 +234,13 @@ export class ClientGitService {
   ): Promise<void> {
     const targetDir = options?.dir || ROOT_DIR;
     await fileSystemService.init();
+    const [gitModule, httpModule] = await Promise.all([
+      import('isomorphic-git'),
+      import('isomorphic-git/http/web'),
+    ]);
+    const git = gitModule.default || gitModule;
+    const http = httpModule.default || httpModule;
+
     await git.clone({
       fs: fileSystemService.getFS(),
       http,

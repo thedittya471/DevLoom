@@ -66,6 +66,7 @@ export const CommandPalette: React.FC = () => {
     setCommandPaletteOpen,
     toggleSidebar,
     togglePanel,
+    setPanelTab,
     setSidebarView,
     setSettingsOpen,
   } = useUIStore();
@@ -139,6 +140,35 @@ export const CommandPalette: React.FC = () => {
         <Command
           className="flex flex-col w-full"
           shouldFilter={true}
+          filter={(value: string, search: string, keywords?: string[]) => {
+            const cleanSearch = search.startsWith('>')
+              ? search.slice(1).trim()
+              : search.trim();
+            if (!cleanSearch) return 1;
+
+            const query = cleanSearch.toLowerCase();
+            const val = value.toLowerCase();
+
+            if (val.includes(query)) return 1;
+
+            if (keywords && keywords.some((k) => k.toLowerCase().includes(query))) {
+              return 0.9;
+            }
+
+            const tokens = query.split(/\s+/).filter(Boolean);
+            if (
+              tokens.length > 1 &&
+              tokens.every(
+                (t) =>
+                  val.includes(t) ||
+                  (keywords && keywords.some((k) => k.toLowerCase().includes(t)))
+              )
+            ) {
+              return 0.8;
+            }
+
+            return 0;
+          }}
           loop
           onKeyDown={(e) => {
             if (e.key === 'Escape' && paletteView === 'theme') {
@@ -207,28 +237,57 @@ export const CommandPalette: React.FC = () => {
                   </Command.Item>
                 ))}
               </Command.Group>
-            ) : !isCommandMode ? (
-              <Command.Group heading="Files">
-                {allFiles.map((file) => (
-                  <Command.Item
-                    key={file.path}
-                    value={`${file.name} ${file.path}`}
-                    onSelect={() => handleSelectFile(file)}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <FileIcon name={file.name} size={14} />
-                      <span className="font-medium text-vscode-activeText">{file.name}</span>
-                    </div>
-                    <span className="text-[11px] text-vscode-textMuted font-mono truncate max-w-[220px]">
-                      {file.path}
-                    </span>
-                  </Command.Item>
-                ))}
-              </Command.Group>
             ) : (
               <>
+                {!isCommandMode && (
+                  <Command.Group heading="Files">
+                    {allFiles.map((file) => (
+                      <Command.Item
+                        key={file.path}
+                        value={`${file.name} ${file.path}`}
+                        keywords={[file.name, file.path]}
+                        onSelect={() => handleSelectFile(file)}
+                        className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <FileIcon name={file.name} size={14} />
+                          <span className="font-medium text-vscode-activeText">{file.name}</span>
+                        </div>
+                        <span className="text-[11px] text-vscode-textMuted font-mono truncate max-w-[220px]">
+                          {file.path}
+                        </span>
+                      </Command.Item>
+                    ))}
+                  </Command.Group>
+                )}
+
                 <Command.Group heading="General">
+                  <Command.Item
+                    value="Terminal: Open Terminal / Shell"
+                    keywords={['terminal', 'open', 'shell', 'bash', 'zsh', 'console', 'cli', 'bottom panel']}
+                    onSelect={() => executeAction(() => setPanelTab('terminal'))}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Terminal size={14} />
+                      <span>Terminal: Open Terminal</span>
+                    </div>
+                    <span className="text-[10px] text-vscode-textMuted font-mono">Ctrl+`</span>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="View: Toggle Terminal / Bottom Panel"
+                    keywords={['terminal', 'toggle', 'panel', 'bottom', 'shell', 'bash', 'console']}
+                    onSelect={() => executeAction(togglePanel)}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Terminal size={14} />
+                      <span>View: Toggle Terminal / Bottom Panel</span>
+                    </div>
+                    <span className="text-[10px] text-vscode-textMuted font-mono">Ctrl+`</span>
+                  </Command.Item>
+
                   <Command.Item
                     value="View: Toggle Primary Sidebar"
                     onSelect={() => executeAction(toggleSidebar)}
@@ -239,18 +298,6 @@ export const CommandPalette: React.FC = () => {
                       <span>View: Toggle Primary Sidebar</span>
                     </div>
                     <span className="text-[10px] text-vscode-textMuted font-mono">⌘B</span>
-                  </Command.Item>
-
-                  <Command.Item
-                    value="View: Toggle Terminal / Panel"
-                    onSelect={() => executeAction(togglePanel)}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Terminal size={14} />
-                      <span>View: Toggle Terminal / Bottom Panel</span>
-                    </div>
-                    <span className="text-[10px] text-vscode-textMuted font-mono">Ctrl+`</span>
                   </Command.Item>
 
                   <Command.Item

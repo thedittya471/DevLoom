@@ -13,19 +13,43 @@ export const TerminalInstance: React.FC<TerminalInstanceProps> = ({
 }) => {
   const { containerRef, termRef, fitAddonRef } = useTerminal(session);
 
+  const focusTerminal = React.useCallback(() => {
+    if (termRef.current) {
+      termRef.current.focus();
+    }
+  }, [termRef]);
+
   React.useEffect(() => {
     if (isActive) {
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         fitAddonRef.current?.fit();
-        termRef.current?.focus();
+        focusTerminal();
       }, 30);
+      return () => clearTimeout(timer);
     }
-  }, [isActive, fitAddonRef, termRef]);
+  }, [isActive, fitAddonRef, focusTerminal]);
+
+  React.useEffect(() => {
+    const handleClear = (e: Event) => {
+      const customEvent = e as CustomEvent<{ sessionId: string }>;
+      if (customEvent.detail?.sessionId === session.id) {
+        termRef.current?.clear();
+      }
+    };
+
+    window.addEventListener('terminal:clear', handleClear);
+    return () => window.removeEventListener('terminal:clear', handleClear);
+  }, [session.id, termRef]);
 
   return (
     <div
       ref={containerRef}
-      className={`h-full w-full p-2 overflow-hidden ${isActive ? 'block' : 'hidden'}`}
+      tabIndex={0}
+      onClick={focusTerminal}
+      onMouseDown={focusTerminal}
+      className={`h-full w-full p-2 overflow-hidden outline-none cursor-text select-text ${
+        isActive ? 'block' : 'hidden'
+      }`}
     />
   );
 };

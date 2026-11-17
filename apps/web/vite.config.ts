@@ -4,9 +4,14 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  define: {
+    global: 'window',
+    'process.env': {},
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      buffer: path.resolve(__dirname, './src/lib/buffer-shim.ts'),
     },
   },
   server: {

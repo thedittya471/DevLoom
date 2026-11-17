@@ -9,6 +9,7 @@ export function handleTerminalConnection(ws: WebSocket, req: IncomingMessage): v
   const cols = Number(url.searchParams.get('cols')) || 80;
   const rows = Number(url.searchParams.get('rows')) || 24;
   const cwd = url.searchParams.get('cwd') || undefined;
+  const shell = url.searchParams.get('shell') || undefined;
 
   let isJsonMode = false;
   let activeSessionId: string | undefined = requestedSessionId;
@@ -22,6 +23,7 @@ export function handleTerminalConnection(ws: WebSocket, req: IncomingMessage): v
       cols,
       rows,
       cwd,
+      shell,
     });
   }
 
@@ -72,6 +74,7 @@ export function handleTerminalConnection(ws: WebSocket, req: IncomingMessage): v
               cols: parsed.cols || cols,
               rows: parsed.rows || rows,
               cwd,
+              shell,
             });
           }
           bindTerminal(target);
