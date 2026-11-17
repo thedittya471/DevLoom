@@ -17,6 +17,7 @@ const defaultSettings: EditorSettings = {
   lineNumbers: 'on',
   formatOnSave: true,
   theme: 'vs-dark',
+  inlineSuggestions: true,
 };
 
 export const useSettingsStore = create<SettingsState>()(

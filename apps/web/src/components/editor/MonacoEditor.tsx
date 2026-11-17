@@ -5,6 +5,9 @@ import { useEditorStore } from '../../stores/editorStore';
 import { useFileSystemStore } from '../../stores/fileSystemStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useGitStore } from '../../stores/gitStore';
+import { useAIStore } from '../../stores/aiStore';
+import { aiService } from '../../services/aiService';
+import { GhostSuggestionBadge } from './GhostSuggestion';
 import { debounce, getLanguageFromExt } from '@web-code-editor/shared';
 import { Code2, FilePlus, Command } from 'lucide-react';
 
@@ -41,6 +44,101 @@ const registerMidnightTheme = (monaco: Monaco) => {
     },
   });
 };
+
+let inlineProviderRegistered = false;
+
+function registerAIInlineCompletions(monaco: Monaco) {
+  if (inlineProviderRegistered) return;
+  inlineProviderRegistered = true;
+
+  monaco.languages.registerInlineCompletionsProvider('*', {
+    provideInlineCompletions: async (
+      model: monaco.editor.ITextModel,
+      position: monaco.Position,
+      _context: monaco.languages.InlineCompletionContext,
+      token: monaco.CancellationToken
+    ) => {
+      const enabled = useSettingsStore.getState().inlineSuggestions ?? true;
+      if (!enabled) {
+        return { items: [] };
+      }
+
+      // 300ms debounce idle wait
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      if (token.isCancellationRequested) {
+        return { items: [] };
+      }
+
+      const activeTabId = useEditorStore.getState().activeTabId;
+      const activeTab = useEditorStore.getState().openTabs.find((t) => t.id === activeTabId);
+      const content = model.getValue();
+
+      if (!content.trim()) {
+        return { items: [] };
+      }
+
+      try {
+        useAIStore.getState().setIsSuggesting(true);
+
+        const aiState = useAIStore.getState();
+        const preferredProvider =
+          aiState.activeProvider === 'auto' ? undefined : aiState.activeProvider;
+
+        const res = await aiService.getCompletion({
+          fileContent: content,
+          filePath: activeTab?.path || model.uri.path,
+          language: model.getLanguageId(),
+          cursorPosition: {
+            lineNumber: position.lineNumber,
+            column: position.column,
+          },
+          openFilePaths: useEditorStore.getState().openTabs.map((t) => t.path),
+          recentEdits: aiState.recentEdits,
+          provider: preferredProvider,
+        });
+
+        useAIStore.getState().setIsSuggesting(false);
+
+        if (!res.suggestion || token.isCancellationRequested) {
+          return { items: [] };
+        }
+
+        useAIStore.getState().setLastSuggestion({
+          id: `sug-${Date.now()}`,
+          requestId: `req-${Date.now()}`,
+          text: res.suggestion,
+          range: {
+            startLineNumber: position.lineNumber,
+            startColumn: position.column,
+            endLineNumber: position.lineNumber,
+            endColumn: position.column,
+          },
+          provider: res.provider,
+          model: res.model,
+          timestamp: Date.now(),
+        });
+
+        return {
+          items: [
+            {
+              insertText: res.suggestion,
+              range: new monaco.Range(
+                position.lineNumber,
+                position.column,
+                position.lineNumber,
+                position.column
+              ),
+            },
+          ],
+        };
+      } catch {
+        useAIStore.getState().setIsSuggesting(false);
+        return { items: [] };
+      }
+    },
+    freeInlineCompletions: () => {},
+  });
+}
 
 export const MonacoEditor: React.FC = () => {
   const { openTabs, activeTabId, updateFileContent, markTabSaved, closeTab, openFile } =
@@ -186,6 +284,7 @@ export const MonacoEditor: React.FC = () => {
     monacoRef.current = monaco;
 
     registerMidnightTheme(monaco);
+    registerAIInlineCompletions(monaco);
 
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       handleSave();
@@ -197,11 +296,75 @@ export const MonacoEditor: React.FC = () => {
       }
     });
 
+    // Esc dismisses ghost suggestion
+    editor.addCommand(monaco.KeyCode.Escape, () => {
+      useAIStore.getState().setLastSuggestion(null);
+    });
+
+    // Tab accepts ghost suggestion if active at cursor
+    editor.addCommand(monaco.KeyCode.Tab, () => {
+      const sug = useAIStore.getState().lastSuggestion;
+      const pos = editor.getPosition();
+      if (
+        sug &&
+        pos &&
+        pos.lineNumber === sug.range.startLineNumber &&
+        pos.column === sug.range.startColumn
+      ) {
+        editor.executeEdits('ai-inline-completion', [
+          {
+            range: new monaco.Range(
+              pos.lineNumber,
+              pos.column,
+              pos.lineNumber,
+              pos.column
+            ),
+            text: sug.text,
+            forceMoveMarkers: true,
+          },
+        ]);
+        useAIStore.getState().setLastSuggestion(null);
+        return;
+      }
+      editor.trigger('keyboard', 'type', { text: '  ' });
+    });
+
+    editor.onDidChangeCursorPosition((e) => {
+      const sug = useAIStore.getState().lastSuggestion;
+      if (
+        sug &&
+        (e.position.lineNumber !== sug.range.startLineNumber ||
+          e.position.column < sug.range.startColumn)
+      ) {
+        useAIStore.getState().setLastSuggestion(null);
+      }
+    });
+
     if (activeTabId && viewStates.current.has(activeTabId)) {
       const saved = viewStates.current.get(activeTabId);
       if (saved) editor.restoreViewState(saved);
     }
   };
+
+  const handleAcceptSuggestion = useCallback(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    const sug = useAIStore.getState().lastSuggestion;
+    if (!editor || !monaco || !sug) return;
+    editor.executeEdits('ai-inline-completion', [
+      {
+        range: new monaco.Range(
+          sug.range.startLineNumber,
+          sug.range.startColumn,
+          sug.range.endLineNumber,
+          sug.range.endColumn
+        ),
+        text: sug.text,
+        forceMoveMarkers: true,
+      },
+    ]);
+    useAIStore.getState().setLastSuggestion(null);
+  }, []);
 
   const handleChange = (val: string | undefined) => {
     const curTab = activeTabRef.current;
@@ -209,6 +372,7 @@ export const MonacoEditor: React.FC = () => {
     const value = val ?? '';
     setContent(value);
     updateFileContent(curTab.id, value);
+    useAIStore.getState().recordEdit(`Edited ${curTab.name}`);
     debouncedSave(curTab.path, value);
   };
 
@@ -240,6 +404,10 @@ export const MonacoEditor: React.FC = () => {
       cursorBlinking: 'smooth',
       folding: true,
       bracketPairColorization: { enabled: true },
+      inlineSuggest: {
+        enabled: settings.inlineSuggestions ?? true,
+        mode: 'subwordSmart',
+      },
     }),
     [settings]
   );
@@ -321,6 +489,10 @@ export const MonacoEditor: React.FC = () => {
 
   return (
     <div className="h-full w-full relative flex-1 flex flex-col min-h-0 overflow-hidden">
+      <GhostSuggestionBadge
+        onAccept={handleAcceptSuggestion}
+        onDismiss={() => useAIStore.getState().setLastSuggestion(null)}
+      />
       {isLoading ? (
         <div className="h-full w-full flex items-center justify-center bg-vscode-editor text-vscode-textMuted text-xs">
           Loading file...

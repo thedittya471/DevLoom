@@ -326,6 +326,27 @@ export const SettingsModal: React.FC = () => {
                   </label>
                 </div>
               )}
+
+              {matchesFilter('AI: Inline Ghost Suggestions', 'Show AI inline code completions') && (
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="font-medium text-vscode-activeText">AI: Inline Ghost Suggestions</div>
+                    <div className="text-vscode-textMuted text-[11px]">
+                      Show gray italic code suggestions at cursor on idle (Tab to accept, Esc to dismiss)
+                    </div>
+                  </div>
+
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={settings.inlineSuggestions ?? true}
+                      onChange={(e) => handleUpdate('inlineSuggestions', e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-9 h-5 bg-vscode-border peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-vscode-accent"></div>
+                  </label>
+                </div>
+              )}
             </div>
           )}
         </div>

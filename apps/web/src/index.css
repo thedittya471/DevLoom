@@ -115,3 +115,17 @@
   pointer-events: none;
   margin-left: 2rem;
 }
+
+.monaco-ghost-text-suggestion {
+  color: rgb(var(--vscode-textMuted) / 0.7) !important;
+  font-style: italic !important;
+  opacity: 0.75 !important;
+  user-select: none !important;
+  pointer-events: none !important;
+}
+
+.monaco-editor .ghost-text,
+.monaco-editor .suggest-preview-text {
+  color: rgb(var(--vscode-textMuted) / 0.7) !important;
+  font-style: italic !important;
+}

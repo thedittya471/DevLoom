@@ -1,11 +1,13 @@
-import { AlertCircle, AlertTriangle, Bell, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Bell, RefreshCw, Sparkles } from 'lucide-react';
 import { useEditorStore } from '../../stores/editorStore';
 import { useGitStore } from '../../stores/gitStore';
+import { useAIStore } from '../../stores/aiStore';
 import { BranchSelector } from '../git/BranchSelector';
 
 export function Statusbar() {
   const { openTabs, activeTabId } = useEditorStore();
   const { ahead, behind, isSyncing, sync } = useGitStore();
+  const { isSuggesting } = useAIStore();
   const activeTab = openTabs.find((t) => t.id === activeTabId);
 
   return (
@@ -34,6 +36,13 @@ export function Statusbar() {
       </div>
 
       <div className="flex items-center gap-3 text-white/90">
+        <div
+          className="flex items-center gap-1.5 hover:bg-black/10 px-1 py-0.5 rounded transition-colors cursor-default"
+          title="AI Inline Ghost Suggestions"
+        >
+          <Sparkles size={11} className={isSuggesting ? 'animate-spin text-amber-300' : 'text-white/80'} />
+          <span>{isSuggesting ? 'AI Thinking...' : 'AI Ready'}</span>
+        </div>
         <span>Ln 1, Col 1</span>
         <span>Spaces: 2</span>
         <span>UTF-8</span>

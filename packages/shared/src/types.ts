@@ -82,6 +82,7 @@ export interface EditorSettings {
   lineNumbers: 'on' | 'off' | 'relative' | 'interval';
   formatOnSave: boolean;
   theme: 'vs-dark' | 'vs-light' | 'midnight';
+  inlineSuggestions?: boolean;
 }
 
 // ============================================================================
