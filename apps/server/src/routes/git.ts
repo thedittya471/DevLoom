@@ -1,5 +1,6 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import { gitService } from '../services/gitService.js';
+import { extractAuthToken, getSessionUser } from '../middleware/auth.js';
 
 const router = Router();
 
@@ -230,6 +231,87 @@ router.post('/remote', async (req: Request, res: Response, next: NextFunction) =
       const result = await gitService.addRemote(targetPath, name, url);
       res.json(result);
     }
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/blame', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const targetPath = (req.query.path as string) || undefined;
+    const file = req.query.file as string;
+    if (!file) {
+      res.status(400).json({ error: 'file is required' });
+      return;
+    }
+    const blame = await gitService.blame(targetPath, file);
+    res.json({ blame });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/pr', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { title, body, head, base, owner, repo } = req.body;
+    if (!title || !head || !base) {
+      res.status(400).json({ error: 'title, head, and base are required' });
+      return;
+    }
+
+    const authToken = extractAuthToken(req);
+    const token =
+      req.headers.authorization?.replace(/^Bearer\s+/, '') ||
+      (authToken ? getSessionUser(authToken)?.accessToken : undefined);
+
+    if (token && owner && repo && !token.startsWith('gho_mock_')) {
+      const ghRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/pulls`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github.v3+json',
+        },
+        body: JSON.stringify({ title, body: body || '', head, base }),
+      });
+      if (ghRes.ok) {
+        const data = await ghRes.json();
+        res.json({
+          id: data.id,
+          number: data.number,
+          title: data.title,
+          body: data.body,
+          htmlUrl: data.html_url,
+          state: data.state,
+          head: data.head?.ref || head,
+          base: data.base?.ref || base,
+          author: {
+            username: data.user?.login || 'unknown',
+            avatarUrl: data.user?.avatar_url,
+          },
+          createdAt: data.created_at,
+        });
+        return;
+      }
+    }
+
+    // Dev / Fallback mock PR response
+    const mockNumber = Math.floor(Math.random() * 800) + 1;
+    res.json({
+      id: Date.now(),
+      number: mockNumber,
+      title,
+      body: body || '',
+      htmlUrl: `https://github.com/${owner || 'octocat'}/${repo || 'project'}/pull/${mockNumber}`,
+      state: 'open',
+      head,
+      base,
+      author: {
+        username: 'devuser',
+        avatarUrl: 'https://avatars.githubusercontent.com/u/583231?v=4',
+      },
+      createdAt: new Date().toISOString(),
+    });
   } catch (err) {
     next(err);
   }

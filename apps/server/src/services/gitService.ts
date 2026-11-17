@@ -8,6 +8,7 @@ import type {
   GitCommit,
   GitBranch,
   GitRemote,
+  GitBlameLine,
 } from '@web-code-editor/shared';
 
 function resolvePath(targetPath?: string): string {
@@ -361,6 +362,63 @@ export class GitService {
     await git.removeRemote(name);
     return { success: true };
   }
+
+  async blame(targetPath?: string, file?: string): Promise<GitBlameLine[]> {
+    if (!file) return [];
+    const git = this.getClient(targetPath);
+    try {
+      const output = await git.raw(['blame', '--line-porcelain', file]);
+      return parsePorcelainBlame(output);
+    } catch {
+      return [];
+    }
+  }
+}
+
+export function parsePorcelainBlame(output: string): GitBlameLine[] {
+  if (!output) return [];
+  const lines = output.split('\n');
+  const result: GitBlameLine[] = [];
+
+  let currentHash = '';
+  let currentFinalLine = 0;
+  let currentAuthor = '';
+  let currentEmail = '';
+  let currentTime = 0;
+  let currentSummary = '';
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) continue;
+
+    if (/^[0-9a-f]{40}\s+\d+\s+\d+/.test(line)) {
+      const parts = line.split(' ');
+      currentHash = parts[0];
+      currentFinalLine = parseInt(parts[2], 10);
+    } else if (line.startsWith('author ')) {
+      currentAuthor = line.slice(7).trim();
+    } else if (line.startsWith('author-mail ')) {
+      currentEmail = line.slice(12).replace(/[<>]/g, '').trim();
+    } else if (line.startsWith('author-time ')) {
+      currentTime = parseInt(line.slice(12).trim(), 10) * 1000;
+    } else if (line.startsWith('summary ')) {
+      currentSummary = line.slice(8).trim();
+    } else if (line.startsWith('\t')) {
+      const lineContent = line.slice(1);
+      result.push({
+        lineNumber: currentFinalLine,
+        commitHash: currentHash,
+        shortHash: currentHash.slice(0, 7),
+        author: currentAuthor || 'Unknown',
+        authorEmail: currentEmail,
+        authorTime: currentTime,
+        summary: currentSummary,
+        lineContent,
+      });
+    }
+  }
+
+  return result;
 }
 
 export const gitService = new GitService();

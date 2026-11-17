@@ -171,6 +171,43 @@ export interface GitConflict {
   resolvedContent?: string;
 }
 
+export interface GitBlameLine {
+  lineNumber: number;
+  commitHash: string;
+  shortHash: string;
+  author: string;
+  authorEmail?: string;
+  authorTime: number;
+  summary: string;
+  lineContent?: string;
+}
+
+export interface CreatePullRequestOptions {
+  title: string;
+  body: string;
+  head: string;
+  base: string;
+  owner?: string;
+  repo?: string;
+  path?: string;
+}
+
+export interface PullRequestResult {
+  id: number | string;
+  number: number;
+  title: string;
+  body: string;
+  htmlUrl: string;
+  state: 'open' | 'closed';
+  head: string;
+  base: string;
+  author: {
+    username: string;
+    avatarUrl?: string;
+  };
+  createdAt: string;
+}
+
 export interface GitState {
   initialized: boolean;
   branch: string;

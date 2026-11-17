@@ -21,6 +21,8 @@ import {
   CloudUpload,
   CloudDownload,
   Globe,
+  GitPullRequest,
+  GitCommit,
 } from 'lucide-react';
 import { useUIStore } from '../../stores/uiStore';
 import { useEditorStore } from '../../stores/editorStore';
@@ -465,6 +467,39 @@ export const CommandPalette: React.FC = () => {
                     <div className="flex items-center gap-2">
                       <Globe size={14} />
                       <span>Git: Manage Remotes...</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Git: Create Pull Request"
+                    onSelect={() =>
+                      executeAction(() => {
+                        useGitStore.getState().openPRModal();
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <GitPullRequest size={14} />
+                      <span>Git: Create Pull Request...</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Git: Toggle Git Blame Annotations"
+                    onSelect={() =>
+                      executeAction(() => {
+                        const activePath = useEditorStore.getState().openTabs.find(
+                          (t) => t.id === useEditorStore.getState().activeTabId
+                        )?.path;
+                        useGitStore.getState().toggleBlame(activePath);
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <GitCommit size={14} />
+                      <span>Git: Toggle Git Blame Annotations</span>
                     </div>
                   </Command.Item>
 

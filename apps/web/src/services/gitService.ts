@@ -4,6 +4,9 @@ import type {
   GitBranch,
   GitFileStatus,
   GitRemote,
+  GitBlameLine,
+  CreatePullRequestOptions,
+  PullRequestResult,
 } from '@web-code-editor/shared';
 import git from 'isomorphic-git';
 import http from 'isomorphic-git/http/web';
@@ -328,6 +331,32 @@ export class ClientGitService {
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: 'Remove remote failed' }));
       throw new Error(err.error || `Remove remote failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async blame(file: string, path?: string): Promise<GitBlameLine[]> {
+    const url = new URL(this.getUrl('/blame'));
+    url.searchParams.set('file', file);
+    if (path) url.searchParams.set('path', path);
+
+    const res = await fetch(url.toString());
+    if (!res.ok) {
+      return [];
+    }
+    const data = await res.json();
+    return data.blame || [];
+  }
+
+  async createPullRequest(options: CreatePullRequestOptions): Promise<PullRequestResult> {
+    const res = await fetch(this.getUrl('/pr'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(options),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Failed to create pull request' }));
+      throw new Error(err.error || `PR failed with HTTP ${res.status}`);
     }
     return res.json();
   }

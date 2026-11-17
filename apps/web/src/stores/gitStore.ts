@@ -1,5 +1,14 @@
 import { create } from 'zustand';
-import type { GitBranch, GitCommit, GitFileStatus, GitRemote, GitState } from '@web-code-editor/shared';
+import type {
+  GitBranch,
+  GitCommit,
+  GitFileStatus,
+  GitRemote,
+  GitState,
+  GitBlameLine,
+  CreatePullRequestOptions,
+  PullRequestResult,
+} from '@web-code-editor/shared';
 import { gitService } from '../services/gitService';
 import { useFileSystemStore } from './fileSystemStore';
 
@@ -25,6 +34,12 @@ export interface GitStoreState {
   // Modals state
   isCloneModalOpen: boolean;
   isRemoteModalOpen: boolean;
+  isPRModalOpen: boolean;
+  lastCreatedPR: PullRequestResult | null;
+
+  // Blame state
+  showBlame: boolean;
+  activeFileBlame: GitBlameLine[];
 
   // Diff viewer state
   isDiffOpen: boolean;
@@ -76,6 +91,11 @@ export interface GitStoreState {
   closeCloneModal: () => void;
   openRemoteModal: () => void;
   closeRemoteModal: () => void;
+  openPRModal: () => void;
+  closePRModal: () => void;
+  toggleBlame: (filePath?: string) => Promise<void>;
+  fetchBlame: (filePath: string) => Promise<void>;
+  createPullRequest: (options: CreatePullRequestOptions) => Promise<PullRequestResult | null>;
 }
 
 export const useGitStore = create<GitStoreState>((set, get) => ({
@@ -99,6 +119,11 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
 
   isCloneModalOpen: false,
   isRemoteModalOpen: false,
+  isPRModalOpen: false,
+  lastCreatedPR: null,
+
+  showBlame: false,
+  activeFileBlame: [],
 
   isDiffOpen: false,
   selectedDiffFile: null,
@@ -491,6 +516,41 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
     } catch (err: any) {
       set({ isSyncing: false, syncMessage: null, error: err.message || 'Clone failed' });
       return false;
+    }
+  },
+
+  openPRModal: () => set({ isPRModalOpen: true }),
+  closePRModal: () => set({ isPRModalOpen: false }),
+
+  fetchBlame: async (filePath: string) => {
+    try {
+      const cleanPath = filePath.startsWith('/') ? filePath.slice(1) : filePath;
+      const blame = await gitService.blame(cleanPath);
+      set({ activeFileBlame: blame });
+    } catch {
+      set({ activeFileBlame: [] });
+    }
+  },
+
+  toggleBlame: async (filePath?: string) => {
+    const next = !get().showBlame;
+    set({ showBlame: next });
+    if (next && filePath) {
+      await get().fetchBlame(filePath);
+    } else if (!next) {
+      set({ activeFileBlame: [] });
+    }
+  },
+
+  createPullRequest: async (options) => {
+    try {
+      set({ isSyncing: true, syncMessage: 'Creating pull request...', error: null });
+      const result = await gitService.createPullRequest(options);
+      set({ isSyncing: false, syncMessage: null, lastCreatedPR: result });
+      return result;
+    } catch (err: any) {
+      set({ isSyncing: false, syncMessage: null, error: err.message || 'Failed to create PR' });
+      return null;
     }
   },
 }));

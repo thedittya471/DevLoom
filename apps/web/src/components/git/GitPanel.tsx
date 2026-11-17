@@ -17,11 +17,13 @@ import {
   GitFork,
   Globe,
   GitMerge,
+  GitPullRequest,
 } from 'lucide-react';
 import { useGitStore } from '../../stores/gitStore';
 import { CommitHistory } from './CommitHistory';
 import { CloneModal } from './CloneModal';
 import { RemoteManagerModal } from './RemoteManagerModal';
+import { CreatePullRequestModal } from './CreatePullRequestModal';
 import { FileIcon } from '../explorer/FileIcon';
 import type { GitFileStatus } from '@web-code-editor/shared';
 
@@ -72,6 +74,7 @@ export const GitPanel: React.FC = () => {
     fetchRemote,
     openCloneModal,
     openRemoteModal,
+    openPRModal,
     openConflictResolver,
     conflictFile,
   } = useGitStore();
@@ -183,6 +186,14 @@ export const GitPanel: React.FC = () => {
             className="p-1 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white transition-colors"
           >
             <Globe size={13} />
+          </button>
+
+          <button
+            onClick={openPRModal}
+            title="Create Pull Request"
+            className="p-1 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white transition-colors"
+          >
+            <GitPullRequest size={13} />
           </button>
 
           <button
@@ -506,6 +517,7 @@ export const GitPanel: React.FC = () => {
       {/* Modals */}
       <CloneModal />
       <RemoteManagerModal />
+      <CreatePullRequestModal />
     </div>
   );
 };

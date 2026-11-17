@@ -4,6 +4,7 @@ import type * as monaco from 'monaco-editor';
 import { useEditorStore } from '../../stores/editorStore';
 import { useFileSystemStore } from '../../stores/fileSystemStore';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { useGitStore } from '../../stores/gitStore';
 import { debounce, getLanguageFromExt } from '@web-code-editor/shared';
 import { Code2, FilePlus, Command } from 'lucide-react';
 
@@ -46,6 +47,8 @@ export const MonacoEditor: React.FC = () => {
     useEditorStore();
   const { readFile, writeFile, createFile } = useFileSystemStore();
   const settings = useSettingsStore();
+  const { showBlame, activeFileBlame, fetchBlame } = useGitStore();
+  const decorationsCollectionRef = useRef<monaco.editor.IEditorDecorationsCollection | null>(null);
 
   const activeTab = useMemo(
     () => openTabs.find((t) => t.id === activeTabId),
@@ -133,6 +136,50 @@ export const MonacoEditor: React.FC = () => {
 
     prevTabId.current = activeTabId;
   }, [activeTabId]);
+
+  useEffect(() => {
+    if (!activeTab?.path) return;
+    if (showBlame) {
+      fetchBlame(activeTab.path);
+    }
+  }, [activeTab?.path, showBlame, fetchBlame]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    const monacoInstance = monacoRef.current;
+    if (!editor || !monacoInstance) return;
+
+    if (!showBlame || activeFileBlame.length === 0) {
+      decorationsCollectionRef.current?.clear();
+      return;
+    }
+
+    const timeAgo = (timestamp: number) => {
+      const sec = Math.floor((Date.now() - timestamp) / 1000);
+      if (sec < 60) return 'just now';
+      if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+      if (sec < 86400) return `${Math.floor(sec / 3600)}h ago`;
+      if (sec < 86400 * 30) return `${Math.floor(sec / 86400)}d ago`;
+      return `${Math.floor(sec / (86400 * 30))}mo ago`;
+    };
+
+    const decorations: monaco.editor.IModelDeltaDecoration[] = activeFileBlame.map((blame) => ({
+      range: new monacoInstance.Range(blame.lineNumber, 1, blame.lineNumber, 1),
+      options: {
+        isWholeLine: false,
+        after: {
+          content: `   ${blame.author}, ${timeAgo(blame.authorTime)} • ${blame.summary.slice(0, 35)} (${blame.shortHash})`,
+          inlineClassName: 'monaco-git-blame-annotation',
+        },
+      },
+    }));
+
+    if (decorationsCollectionRef.current) {
+      decorationsCollectionRef.current.set(decorations);
+    } else {
+      decorationsCollectionRef.current = editor.createDecorationsCollection(decorations);
+    }
+  }, [showBlame, activeFileBlame]);
 
   const handleMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;

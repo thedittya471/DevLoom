@@ -100,8 +100,16 @@ async function runGitTest() {
       await fs.rm(cloneTargetDir, { recursive: true, force: true }).catch(() => {});
     }
 
+    // 9. Blame check
+    console.log('[9/9] Testing git blame...');
+    const blameLines = await gitService.blame(testDir, 'sample.txt');
+    assert.ok(blameLines.length > 0);
+    assert.ok(blameLines[0].author);
+    assert.ok(blameLines[0].commitHash);
+    console.log('✓ Git blame verified.');
+
     console.log('\n==================================');
-    console.log('  COMMIT 25 GIT API VERIFIED      ');
+    console.log('  COMMIT 27 GIT API VERIFIED      ');
     console.log('==================================');
   } finally {
     await fs.rm(testDir, { recursive: true, force: true }).catch(() => {});
