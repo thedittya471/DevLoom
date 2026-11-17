@@ -1,6 +1,7 @@
 import { useUIStore, type PanelTab } from '../../stores/uiStore';
 import { X, ChevronDown, Terminal, AlertCircle, FileText } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { TerminalPanel } from '../terminal/TerminalPanel';
 
 export function PanelArea() {
   const { panelTab, setPanelTab, togglePanel } = useUIStore();
@@ -58,18 +59,17 @@ export function PanelArea() {
         </div>
       </div>
 
-      <div className="flex-1 p-3 font-mono text-xs overflow-auto text-vscode-text bg-black/30">
-        {panelTab === 'terminal' && (
-          <div className="space-y-1">
-            <div className="text-vscode-textMuted">WebCodeEditor Terminal (Phase 2 PTY Relay)</div>
-            <div className="text-emerald-400">~/webCodeEditor $ <span className="animate-pulse">▌</span></div>
+      <div className="flex-1 min-h-0 overflow-hidden text-vscode-text bg-vscode-panel">
+        {panelTab === 'terminal' && <TerminalPanel />}
+        {panelTab === 'output' && (
+          <div className="p-3 font-mono text-xs text-vscode-textMuted">
+            No background tasks running.
           </div>
         )}
-        {panelTab === 'output' && (
-          <div className="text-vscode-textMuted">No background tasks running.</div>
-        )}
         {panelTab === 'problems' && (
-          <div className="text-vscode-textMuted">No problems have been detected in the workspace.</div>
+          <div className="p-3 font-mono text-xs text-vscode-textMuted">
+            No problems have been detected in the workspace.
+          </div>
         )}
       </div>
     </div>

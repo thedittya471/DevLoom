@@ -21,6 +21,7 @@ export default defineConfig({
           vendor: ['react', 'react-dom'],
           monaco: ['@monaco-editor/react'],
           icons: ['lucide-react'],
+          terminal: ['xterm', 'xterm-addon-fit'],
         },
       },
     },
