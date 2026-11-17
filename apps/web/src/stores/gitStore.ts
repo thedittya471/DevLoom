@@ -33,6 +33,11 @@ export interface GitStoreState {
   diffModified: string;
   diffRaw: string;
 
+  // Conflict resolver state
+  isConflictResolverOpen: boolean;
+  conflictFile: GitFileStatus | null;
+  conflictContent: string;
+
   // Actions
   setCommitMessage: (message: string) => void;
   setActiveSubView: (view: 'changes' | 'history') => void;
@@ -50,6 +55,11 @@ export interface GitStoreState {
   createBranch: (branchName: string, startPoint?: string, path?: string) => Promise<void>;
   openDiff: (file: GitFileStatus, path?: string) => Promise<void>;
   closeDiff: () => void;
+
+  // Conflict resolver actions
+  openConflictResolver: (file: GitFileStatus, path?: string) => Promise<void>;
+  closeConflictResolver: () => void;
+  resolveConflict: (filePath: string, resolvedContent: string, path?: string) => Promise<boolean>;
 
   // Remote & Sync actions
   push: (remote?: string, branch?: string, path?: string) => Promise<boolean>;
@@ -95,6 +105,10 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
   diffOriginal: '',
   diffModified: '',
   diffRaw: '',
+
+  isConflictResolverOpen: false,
+  conflictFile: null,
+  conflictContent: '',
 
   setCommitMessage: (message: string) => {
     set({ commitMessage: message });
@@ -320,6 +334,63 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
       diffModified: '',
       diffRaw: '',
     });
+  },
+
+  openConflictResolver: async (file, path) => {
+    try {
+      set({ isLoading: true, conflictFile: file });
+      let content = '';
+      try {
+        const fsStore = useFileSystemStore.getState();
+        const normalized = file.path.startsWith('/') ? file.path : `/${file.path}`;
+        content = await fsStore.readFile(normalized);
+      } catch {
+        try {
+          content = await gitService.show(file.path, 'WORKTREE', path);
+        } catch {
+          content = '';
+        }
+      }
+
+      set({
+        conflictFile: file,
+        conflictContent: content,
+        isConflictResolverOpen: true,
+        isDiffOpen: false,
+        isLoading: false,
+      });
+    } catch (err: any) {
+      set({ isLoading: false, error: err.message || 'Failed to open conflict resolver' });
+    }
+  },
+
+  closeConflictResolver: () => {
+    set({
+      isConflictResolverOpen: false,
+      conflictFile: null,
+      conflictContent: '',
+    });
+  },
+
+  resolveConflict: async (filePath, resolvedContent, path) => {
+    try {
+      set({ isLoading: true, error: null });
+      const fsStore = useFileSystemStore.getState();
+      const normalized = filePath.startsWith('/') ? filePath : `/${filePath}`;
+      await fsStore.writeFile(normalized, resolvedContent);
+      await gitService.add(filePath, path);
+      await get().refresh(path);
+
+      if (get().conflictFile?.path === filePath) {
+        get().closeConflictResolver();
+      }
+
+      set({ isLoading: false });
+      return true;
+    } catch (err: any) {
+      set({ isLoading: false, error: err.message || 'Failed to resolve conflict' });
+      return false;
+    }
   },
 
   openCloneModal: () => set({ isCloneModalOpen: true }),

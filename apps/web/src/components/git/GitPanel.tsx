@@ -16,6 +16,7 @@ import {
   CloudUpload,
   GitFork,
   Globe,
+  GitMerge,
 } from 'lucide-react';
 import { useGitStore } from '../../stores/gitStore';
 import { CommitHistory } from './CommitHistory';
@@ -71,8 +72,11 @@ export const GitPanel: React.FC = () => {
     fetchRemote,
     openCloneModal,
     openRemoteModal,
+    openConflictResolver,
+    conflictFile,
   } = useGitStore();
 
+  const [conflictsExpanded, setConflictsExpanded] = useState(true);
   const [stagedExpanded, setStagedExpanded] = useState(true);
   const [unstagedExpanded, setUnstagedExpanded] = useState(true);
   const [isCommitting, setIsCommitting] = useState(false);
@@ -108,7 +112,8 @@ export const GitPanel: React.FC = () => {
   };
 
   const totalChanges = stagedFiles.length + unstagedFiles.length;
-  const canCommit = commitMessage.trim().length > 0 && (stagedFiles.length > 0 || unstagedFiles.length > 0);
+  const conflictFiles = status.filter((f) => f.status === 'conflict');
+  const canCommit = commitMessage.trim().length > 0 && (stagedFiles.length > 0 || unstagedFiles.length > 0) && conflictFiles.length === 0;
 
   return (
     <div className="h-full w-full flex flex-col bg-vscode-sidebar text-vscode-text select-none overflow-hidden font-sans">
@@ -277,6 +282,65 @@ export const GitPanel: React.FC = () => {
             </div>
           )}
 
+          {/* Merge Conflicts Section */}
+          {conflictFiles.length > 0 && (
+            <div className="border-b border-rose-800/40 bg-rose-950/20">
+              <div
+                onClick={() => setConflictsExpanded((prev) => !prev)}
+                className="px-2 py-1.5 flex items-center justify-between text-xs font-semibold text-rose-300 hover:bg-rose-900/30 cursor-pointer group"
+              >
+                <div className="flex items-center gap-1.5">
+                  {conflictsExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                  <GitMerge size={13} className="text-amber-400" />
+                  <span className="uppercase text-[10px] tracking-wider font-bold">Merge Conflicts</span>
+                  <span className="text-[10px] bg-rose-900/60 text-white px-1.5 py-0.2 rounded-full font-mono">
+                    {conflictFiles.length}
+                  </span>
+                </div>
+              </div>
+
+              {conflictsExpanded && (
+                <div className="py-0.5">
+                  {conflictFiles.map((file) => {
+                    const isSelected = conflictFile?.path === file.path;
+                    const fileName = file.path.split('/').pop() || file.path;
+                    const dirPath = file.path.includes('/')
+                      ? file.path.substring(0, file.path.lastIndexOf('/'))
+                      : '';
+
+                    return (
+                      <div
+                        key={`conflict-${file.path}`}
+                        onClick={() => openConflictResolver(file)}
+                        className={`group px-3 py-1.5 flex items-center justify-between text-xs cursor-pointer transition-colors ${
+                          isSelected
+                            ? 'bg-rose-900/40 text-white font-medium'
+                            : 'hover:bg-rose-950/40 text-rose-200'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 truncate min-w-0">
+                          <FileIcon name={fileName} size={14} />
+                          <span className="truncate">{fileName}</span>
+                          {dirPath && (
+                            <span className="text-[10px] text-vscode-textMuted truncate">
+                              {dirPath}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-[10px] px-1.5 py-0.5 bg-amber-400/20 text-amber-300 rounded font-bold">
+                            Resolve
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Staged Changes Section */}
           {stagedFiles.length > 0 && (
             <div className="border-b border-vscode-border/30">
@@ -315,7 +379,11 @@ export const GitPanel: React.FC = () => {
                     return (
                       <div
                         key={`staged-${file.path}`}
-                        onClick={() => openDiff(file)}
+                        onClick={() =>
+                          file.status === 'conflict'
+                            ? openConflictResolver(file)
+                            : openDiff(file)
+                        }
                         className={`group px-3 py-1 flex items-center justify-between text-xs cursor-pointer transition-colors ${
                           isSelected
                             ? 'bg-vscode-activeText/10 text-white'
@@ -391,7 +459,11 @@ export const GitPanel: React.FC = () => {
                     return (
                       <div
                         key={`unstaged-${file.path}`}
-                        onClick={() => openDiff(file)}
+                        onClick={() =>
+                          file.status === 'conflict'
+                            ? openConflictResolver(file)
+                            : openDiff(file)
+                        }
                         className={`group px-3 py-1 flex items-center justify-between text-xs cursor-pointer transition-colors ${
                           isSelected
                             ? 'bg-vscode-activeText/10 text-white'

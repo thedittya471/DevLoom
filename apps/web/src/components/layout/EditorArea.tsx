@@ -5,10 +5,11 @@ import { EditorTabs } from '../editor/EditorTabs';
 import { Breadcrumbs } from '../editor/Breadcrumbs';
 import { MonacoEditor } from '../editor/MonacoEditor';
 import { DiffViewer } from '../git/DiffViewer';
+import { MergeConflictResolver } from '../git/MergeConflictResolver';
 
 export function EditorArea() {
   const { openTabs, activeTabId, setActiveTab, closeTab } = useEditorStore();
-  const { isDiffOpen } = useGitStore();
+  const { isDiffOpen, isConflictResolverOpen } = useGitStore();
 
   const cycleTabs = useCallback(
     (direction: 'next' | 'prev') => {
@@ -46,7 +47,9 @@ export function EditorArea() {
 
   return (
     <div className="h-full w-full bg-vscode-editor flex flex-col select-none overflow-hidden">
-      {isDiffOpen ? (
+      {isConflictResolverOpen ? (
+        <MergeConflictResolver />
+      ) : isDiffOpen ? (
         <DiffViewer />
       ) : (
         <>

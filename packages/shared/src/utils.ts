@@ -245,3 +245,89 @@ export function isBinaryFile(filePath: string): boolean {
   const ext = getFileExtension(filePath);
   return binaryExtensions.has(ext);
 }
+
+export interface ParsedConflictHunk {
+  id: string;
+  startIndex: number;
+  endIndex: number;
+  startLine: number;
+  endLine: number;
+  currentLabel: string;
+  currentContent: string;
+  incomingLabel: string;
+  incomingContent: string;
+  baseContent?: string;
+  selectedResolution?: 'current' | 'incoming' | 'both' | 'manual';
+  resolvedContent?: string;
+}
+
+export function hasConflictMarkers(text: string): boolean {
+  if (!text) return false;
+  return /<<<<<<<[^\n]*\n[\s\S]*?=======[^\n]*\n[\s\S]*?>>>>>>>[^\n]*/.test(text);
+}
+
+export function parseConflictMarkers(content: string): ParsedConflictHunk[] {
+  if (!content) return [];
+  const conflicts: ParsedConflictHunk[] = [];
+  const conflictRegex = /<<<<<<<[ \t]*([^\r\n]*)\r?\n([\s\S]*?)(?:\|\|\|\|\|\|\|[ \t]*([^\r\n]*)\r?\n([\s\S]*?))?=======[ \t]*\r?\n([\s\S]*?)>>>>>>>[ \t]*([^\r\n]*)/g;
+
+  let match: RegExpExecArray | null;
+  let index = 0;
+
+  while ((match = conflictRegex.exec(content)) !== null) {
+    const fullMatch = match[0];
+    const matchIndex = match.index;
+    const currentLabel = match[1]?.trim() || 'Current Change';
+    const currentContent = match[2] || '';
+    const baseContent = match[4] || undefined;
+    const incomingContent = match[5] || '';
+    const incomingLabel = match[6]?.trim() || 'Incoming Change';
+
+    const beforeText = content.substring(0, matchIndex);
+    const startLine = beforeText.split('\n').length;
+    const endLine = startLine + fullMatch.split('\n').length - 1;
+
+    conflicts.push({
+      id: `conflict-${index++}`,
+      startIndex: matchIndex,
+      endIndex: matchIndex + fullMatch.length,
+      startLine,
+      endLine,
+      currentLabel,
+      currentContent,
+      baseContent,
+      incomingContent,
+      incomingLabel,
+      selectedResolution: undefined,
+      resolvedContent: undefined,
+    });
+  }
+
+  return conflicts;
+}
+
+export function applyConflictResolutions(
+  content: string,
+  resolutions: Record<string, string>
+): string {
+  const hunks = parseConflictMarkers(content);
+  if (hunks.length === 0) return content;
+
+  let result = '';
+  let lastIndex = 0;
+
+  for (const hunk of hunks) {
+    result += content.substring(lastIndex, hunk.startIndex);
+    const resolved =
+      resolutions[hunk.id] !== undefined
+        ? resolutions[hunk.id]
+        : hunk.resolvedContent !== undefined
+        ? hunk.resolvedContent
+        : hunk.currentContent;
+    result += resolved;
+    lastIndex = hunk.endIndex;
+  }
+
+  result += content.substring(lastIndex);
+  return result;
+}

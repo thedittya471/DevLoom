@@ -40,6 +40,7 @@ export const EditorTab: React.FC<EditorTabProps> = ({ tab, isActive }) => {
     <div
       onClick={() => {
         useGitStore.getState().closeDiff();
+        useGitStore.getState().closeConflictResolver();
         setActiveTab(tab.id);
       }}
       onMouseDown={handleMouseDown}

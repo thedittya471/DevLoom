@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node src/tests/smoke.test.mjs && node src/tests/git-panel.test.mjs"
+    "test": "node src/tests/smoke.test.mjs && node src/tests/git-panel.test.mjs && node src/tests/merge-conflict.test.mjs"
   },
   "dependencies": {
     "@isomorphic-git/lightning-fs": "^4.6.0",
