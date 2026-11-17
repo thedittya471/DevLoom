@@ -8,6 +8,7 @@ import { authenticateWsConnection } from './middleware/auth.js';
 import { rateLimiter } from './middleware/rateLimiter.js';
 import { handleTerminalConnection } from './ws/terminalHandler.js';
 import { terminalService } from './services/terminalService.js';
+import { gitRouter } from './routes/git.js';
 
 const app = express();
 
@@ -43,6 +44,8 @@ app.get('/api/output', (_req, res) => {
 app.get('/api/problems', (_req, res) => {
   res.json({ problems: [] });
 });
+
+app.use('/api/git', gitRouter);
 
 app.use(errorHandler);
 
