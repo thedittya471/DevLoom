@@ -6,11 +6,12 @@ import { config } from './config.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authenticateWsConnection } from './middleware/auth.js';
 import { rateLimiter } from './middleware/rateLimiter.js';
+import { handleTerminalConnection } from './ws/terminalHandler.js';
+import { terminalService } from './services/terminalService.js';
 
 const app = express();
 
 app.use(rateLimiter);
-
 app.use(
   cors({
     origin: config.CORS_ORIGIN,
@@ -35,16 +36,14 @@ app.use(errorHandler);
 
 const server = http.createServer(app);
 
-const wss = new WebSocketServer({
-  server,
-  path: config.WS_PATH,
-});
+const generalWss = new WebSocketServer({ noServer: true });
+const terminalWss = new WebSocketServer({ noServer: true });
 
 interface AliveWebSocket extends WebSocket {
   isAlive?: boolean;
 }
 
-wss.on('connection', (ws: AliveWebSocket, req) => {
+generalWss.on('connection', (ws: AliveWebSocket, req) => {
   const user = authenticateWsConnection(req);
   if (!user) {
     ws.close(4001, 'Unauthorized');
@@ -76,8 +75,34 @@ wss.on('connection', (ws: AliveWebSocket, req) => {
   );
 });
 
+terminalWss.on('connection', (ws: WebSocket, req) => {
+  const user = authenticateWsConnection(req);
+  if (!user) {
+    ws.close(4001, 'Unauthorized');
+    return;
+  }
+  handleTerminalConnection(ws, req);
+});
+
+server.on('upgrade', (request, socket, head) => {
+  const url = new URL(request.url || '', `http://${request.headers.host || 'localhost'}`);
+  const pathname = url.pathname;
+
+  if (pathname === '/ws/terminal' || pathname.startsWith('/ws/terminal/')) {
+    terminalWss.handleUpgrade(request, socket, head, (ws) => {
+      terminalWss.emit('connection', ws, request);
+    });
+  } else if (pathname === config.WS_PATH || pathname === '/ws') {
+    generalWss.handleUpgrade(request, socket, head, (ws) => {
+      generalWss.emit('connection', ws, request);
+    });
+  } else {
+    socket.destroy();
+  }
+});
+
 const keepAliveInterval = setInterval(() => {
-  wss.clients.forEach((client) => {
+  generalWss.clients.forEach((client) => {
     const aliveClient = client as AliveWebSocket;
     if (aliveClient.isAlive === false) {
       aliveClient.terminate();
@@ -88,22 +113,25 @@ const keepAliveInterval = setInterval(() => {
   });
 }, 30000);
 
-wss.on('close', () => {
-  clearInterval(keepAliveInterval);
-});
-
 const shutdown = (signal: string) => {
   console.log(`Received ${signal}. Shutting down gracefully...`);
   clearInterval(keepAliveInterval);
 
-  wss.clients.forEach((client) => {
+  terminalService.killAll();
+
+  generalWss.clients.forEach((client) => {
+    client.close(1001, 'Server shutting down');
+  });
+  terminalWss.clients.forEach((client) => {
     client.close(1001, 'Server shutting down');
   });
 
-  wss.close(() => {
-    server.close(() => {
-      console.log('HTTP and WebSocket server stopped.');
-      process.exit(0);
+  generalWss.close(() => {
+    terminalWss.close(() => {
+      server.close(() => {
+        console.log('HTTP and WebSocket server stopped.');
+        process.exit(0);
+      });
     });
   });
 
@@ -118,7 +146,8 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 
 server.listen(config.PORT, () => {
   console.log(`Server listening on port ${config.PORT}`);
-  console.log(`WebSocket endpoint ready at ws://localhost:${config.PORT}${config.WS_PATH}`);
+  console.log(`General WS ready at ws://localhost:${config.PORT}${config.WS_PATH}`);
+  console.log(`Terminal WS ready at ws://localhost:${config.PORT}/ws/terminal`);
 });
 
-export { app, server, wss };
+export { app, server, generalWss, terminalWss, terminalService };
