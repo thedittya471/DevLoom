@@ -12,9 +12,15 @@ import {
   FileCode,
   AlertCircle,
   Loader2,
+  CloudDownload,
+  CloudUpload,
+  GitFork,
+  Globe,
 } from 'lucide-react';
 import { useGitStore } from '../../stores/gitStore';
 import { CommitHistory } from './CommitHistory';
+import { CloneModal } from './CloneModal';
+import { RemoteManagerModal } from './RemoteManagerModal';
 import { FileIcon } from '../explorer/FileIcon';
 import type { GitFileStatus } from '@web-code-editor/shared';
 
@@ -42,9 +48,13 @@ export const GitPanel: React.FC = () => {
     unstagedFiles,
     status,
     isLoading,
+    isSyncing,
+    syncMessage,
     error,
     commitMessage,
     activeSubView,
+    ahead,
+    behind,
     setCommitMessage,
     setActiveSubView,
     fetchStatus,
@@ -56,6 +66,11 @@ export const GitPanel: React.FC = () => {
     commit,
     openDiff,
     selectedDiffFile,
+    push,
+    pull,
+    fetchRemote,
+    openCloneModal,
+    openRemoteModal,
   } = useGitStore();
 
   const [stagedExpanded, setStagedExpanded] = useState(true);
@@ -130,17 +145,59 @@ export const GitPanel: React.FC = () => {
           </button>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5">
+          <button
+            onClick={() => pull()}
+            disabled={isSyncing}
+            title="Pull changes from remote"
+            className="p-1 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white transition-colors"
+          >
+            <CloudDownload size={13} />
+          </button>
+
+          <button
+            onClick={() => push()}
+            disabled={isSyncing}
+            title="Push commits to remote"
+            className="p-1 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white transition-colors"
+          >
+            <CloudUpload size={13} />
+          </button>
+
+          <button
+            onClick={openCloneModal}
+            title="Clone repository from GitHub"
+            className="p-1 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white transition-colors"
+          >
+            <GitFork size={13} />
+          </button>
+
+          <button
+            onClick={openRemoteModal}
+            title="Manage remotes"
+            className="p-1 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white transition-colors"
+          >
+            <Globe size={13} />
+          </button>
+
           <button
             onClick={() => refresh()}
-            disabled={isLoading}
+            disabled={isLoading || isSyncing}
             title="Refresh All Git Status"
             className="p-1 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white transition-colors"
           >
-            <RotateCw size={13} className={isLoading ? 'animate-spin' : ''} />
+            <RotateCw size={13} className={isLoading || isSyncing ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
+
+      {/* Syncing banner */}
+      {isSyncing && (
+        <div className="px-3 py-1.5 bg-vscode-accent/15 border-b border-vscode-accent/30 text-vscode-accent text-xs flex items-center gap-2 shrink-0 animate-pulse">
+          <Loader2 size={13} className="animate-spin shrink-0" />
+          <span className="truncate">{syncMessage || 'Syncing repository...'}</span>
+        </div>
+      )}
 
       {/* Error alert if any */}
       {error && (
@@ -198,8 +255,25 @@ export const GitPanel: React.FC = () => {
           {totalChanges === 0 && !isLoading && (
             <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-vscode-textMuted text-xs">
               <GitCommitIcon size={32} className="opacity-30 mb-2" />
-              <p className="font-medium">Working tree clean</p>
+              <p className="font-medium text-white">Working tree clean</p>
               <p className="text-[11px] mt-1 opacity-70">No staged or unstaged changes</p>
+              <div className="flex flex-col gap-2 mt-4 w-full max-w-[200px]">
+                <button
+                  onClick={openCloneModal}
+                  className="px-3 py-1.5 rounded bg-vscode-accent text-white flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity"
+                >
+                  <GitFork size={13} />
+                  <span>Clone from GitHub</span>
+                </button>
+                <button
+                  onClick={() => pull()}
+                  disabled={isSyncing}
+                  className="px-3 py-1.5 rounded bg-vscode-hover hover:bg-vscode-border text-vscode-text flex items-center justify-center gap-1.5 transition-colors"
+                >
+                  <CloudDownload size={13} />
+                  <span>Pull Latest</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -356,6 +430,10 @@ export const GitPanel: React.FC = () => {
           )}
         </div>
       )}
+
+      {/* Modals */}
+      <CloneModal />
+      <RemoteManagerModal />
     </div>
   );
 };

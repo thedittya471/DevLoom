@@ -202,4 +202,37 @@ router.post('/fetch', async (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
+router.get('/remotes', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const targetPath = (req.query.path as string) || undefined;
+    const remotes = await gitService.getRemotes(targetPath);
+    res.json({ remotes });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/remote', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { path: targetPath, name, url, action } = req.body;
+    if (!name) {
+      res.status(400).json({ error: 'name is required' });
+      return;
+    }
+    if (action === 'remove' || action === 'delete') {
+      const result = await gitService.removeRemote(targetPath, name);
+      res.json(result);
+    } else {
+      if (!url) {
+        res.status(400).json({ error: 'url is required' });
+        return;
+      }
+      const result = await gitService.addRemote(targetPath, name, url);
+      res.json(result);
+    }
+  } catch (err) {
+    next(err);
+  }
+});
+
 export const gitRouter = router;

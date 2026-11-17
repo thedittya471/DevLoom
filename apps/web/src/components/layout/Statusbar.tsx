@@ -1,9 +1,11 @@
-import { AlertCircle, AlertTriangle, Bell, Radio } from 'lucide-react';
+import { AlertCircle, AlertTriangle, Bell, RefreshCw } from 'lucide-react';
 import { useEditorStore } from '../../stores/editorStore';
+import { useGitStore } from '../../stores/gitStore';
 import { BranchSelector } from '../git/BranchSelector';
 
 export function Statusbar() {
   const { openTabs, activeTabId } = useEditorStore();
+  const { ahead, behind, isSyncing, sync } = useGitStore();
   const activeTab = openTabs.find((t) => t.id === activeTabId);
 
   return (
@@ -11,9 +13,14 @@ export function Statusbar() {
       <div className="flex items-center gap-3">
         <BranchSelector />
 
-        <button className="flex items-center gap-1 hover:bg-black/10 px-1 py-0.5 rounded transition-colors">
-          <Radio size={12} className="text-white/80" />
-          <span>0</span>
+        <button
+          onClick={() => sync()}
+          disabled={isSyncing}
+          title={`Synchronize Changes (ahead ${ahead}, behind ${behind})`}
+          className="flex items-center gap-1 hover:bg-black/10 px-1 py-0.5 rounded transition-colors text-white"
+        >
+          <RefreshCw size={11} className={isSyncing ? 'animate-spin' : ''} />
+          <span>{behind}↓ {ahead}↑</span>
         </button>
 
         <button className="flex items-center gap-2 hover:bg-black/10 px-1 py-0.5 rounded transition-colors text-white/90">

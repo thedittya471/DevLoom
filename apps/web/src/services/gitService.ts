@@ -3,7 +3,12 @@ import type {
   GitCommit,
   GitBranch,
   GitFileStatus,
+  GitRemote,
 } from '@web-code-editor/shared';
+import git from 'isomorphic-git';
+import http from 'isomorphic-git/http/web';
+import { fileSystemService } from './fileSystem';
+import { ROOT_DIR } from '../lib/constants';
 
 function getServerBaseUrl(): string {
   const isHttps = typeof window !== 'undefined' && window.location.protocol === 'https:';
@@ -195,6 +200,134 @@ export class ClientGitService {
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: 'Delete branch failed' }));
       throw new Error(err.error || `Delete branch failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async clone(
+    url: string,
+    targetPath: string,
+    options?: { branch?: string; depth?: number }
+  ): Promise<{ success: boolean; path: string }> {
+    const res = await fetch(this.getUrl('/clone'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url, path: targetPath, ...options }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Clone failed' }));
+      throw new Error(err.error || `Clone failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async cloneToFS(
+    url: string,
+    options?: {
+      dir?: string;
+      branch?: string;
+      depth?: number;
+      corsProxy?: string;
+      onProgress?: (progress: any) => void;
+    }
+  ): Promise<void> {
+    const targetDir = options?.dir || ROOT_DIR;
+    await fileSystemService.init();
+    await git.clone({
+      fs: fileSystemService.getFS(),
+      http,
+      dir: targetDir,
+      url,
+      corsProxy: options?.corsProxy ?? 'https://cors.isomorphic-git.org',
+      singleBranch: true,
+      depth: options?.depth ?? 1,
+      ref: options?.branch,
+      onProgress: options?.onProgress,
+    });
+  }
+
+  async push(
+    remote = 'origin',
+    branch?: string,
+    path?: string
+  ): Promise<{ success: boolean }> {
+    const res = await fetch(this.getUrl('/push'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ remote, branch, path }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Push failed' }));
+      throw new Error(err.error || `Push failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async pull(
+    remote = 'origin',
+    branch?: string,
+    path?: string
+  ): Promise<{ success: boolean }> {
+    const res = await fetch(this.getUrl('/pull'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ remote, branch, path }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Pull failed' }));
+      throw new Error(err.error || `Pull failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async fetchRemote(remote = 'origin', path?: string): Promise<{ success: boolean }> {
+    const res = await fetch(this.getUrl('/fetch'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ remote, path }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Fetch failed' }));
+      throw new Error(err.error || `Fetch failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async getRemotes(path?: string): Promise<GitRemote[]> {
+    const url = new URL(this.getUrl('/remotes'));
+    if (path) url.searchParams.set('path', path);
+
+    const res = await fetch(url.toString());
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Get remotes failed' }));
+      throw new Error(err.error || `Get remotes failed with HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    return data.remotes || [];
+  }
+
+  async addRemote(name: string, url: string, path?: string): Promise<{ success: boolean }> {
+    const res = await fetch(this.getUrl('/remote'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, url, path, action: 'add' }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Add remote failed' }));
+      throw new Error(err.error || `Add remote failed with HTTP ${res.status}`);
+    }
+    return res.json();
+  }
+
+  async removeRemote(name: string, path?: string): Promise<{ success: boolean }> {
+    const res = await fetch(this.getUrl('/remote'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, path, action: 'remove' }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ error: 'Remove remote failed' }));
+      throw new Error(err.error || `Remove remote failed with HTTP ${res.status}`);
     }
     return res.json();
   }

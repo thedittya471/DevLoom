@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { GitBranch, GitCommit, GitFileStatus, GitState } from '@web-code-editor/shared';
+import type { GitBranch, GitCommit, GitFileStatus, GitRemote, GitState } from '@web-code-editor/shared';
 import { gitService } from '../services/gitService';
 import { useFileSystemStore } from './fileSystemStore';
 
@@ -7,15 +7,24 @@ export interface GitStoreState {
   initialized: boolean;
   branch: string;
   branches: GitBranch[];
+  remotes: GitRemote[];
+  ahead: number;
+  behind: number;
   status: GitFileStatus[];
   stagedFiles: GitFileStatus[];
   unstagedFiles: GitFileStatus[];
   log: GitCommit[];
   isClean: boolean;
   isLoading: boolean;
+  isSyncing: boolean;
+  syncMessage: string | null;
   error: string | null;
   commitMessage: string;
   activeSubView: 'changes' | 'history';
+
+  // Modals state
+  isCloneModalOpen: boolean;
+  isRemoteModalOpen: boolean;
 
   // Diff viewer state
   isDiffOpen: boolean;
@@ -29,6 +38,7 @@ export interface GitStoreState {
   setActiveSubView: (view: 'changes' | 'history') => void;
   fetchStatus: (path?: string) => Promise<void>;
   fetchBranches: (path?: string) => Promise<void>;
+  fetchRemotes: (path?: string) => Promise<void>;
   fetchLog: (maxCount?: number, path?: string) => Promise<void>;
   refresh: (path?: string) => Promise<void>;
   stageFile: (filePath: string, path?: string) => Promise<void>;
@@ -40,21 +50,45 @@ export interface GitStoreState {
   createBranch: (branchName: string, startPoint?: string, path?: string) => Promise<void>;
   openDiff: (file: GitFileStatus, path?: string) => Promise<void>;
   closeDiff: () => void;
+
+  // Remote & Sync actions
+  push: (remote?: string, branch?: string, path?: string) => Promise<boolean>;
+  pull: (remote?: string, branch?: string, path?: string) => Promise<boolean>;
+  fetchRemote: (remote?: string, path?: string) => Promise<boolean>;
+  sync: (remote?: string, branch?: string, path?: string) => Promise<boolean>;
+  addRemote: (name: string, url: string, path?: string) => Promise<boolean>;
+  removeRemote: (name: string, path?: string) => Promise<boolean>;
+  cloneRepository: (
+    url: string,
+    options?: { branch?: string; depth?: number; mode?: 'browser' | 'server'; targetPath?: string }
+  ) => Promise<boolean>;
+  openCloneModal: () => void;
+  closeCloneModal: () => void;
+  openRemoteModal: () => void;
+  closeRemoteModal: () => void;
 }
 
 export const useGitStore = create<GitStoreState>((set, get) => ({
   initialized: false,
   branch: 'main',
   branches: [],
+  remotes: [],
+  ahead: 0,
+  behind: 0,
   status: [],
   stagedFiles: [],
   unstagedFiles: [],
   log: [],
   isClean: true,
   isLoading: false,
+  isSyncing: false,
+  syncMessage: null,
   error: null,
   commitMessage: '',
   activeSubView: 'changes',
+
+  isCloneModalOpen: false,
+  isRemoteModalOpen: false,
 
   isDiffOpen: false,
   selectedDiffFile: null,
@@ -84,6 +118,9 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
         initialized: state.initialized,
         branch: state.branch || 'main',
         branches: state.branches || [],
+        remotes: state.remotes || [],
+        ahead: state.ahead || 0,
+        behind: state.behind || 0,
         status: state.status,
         stagedFiles: staged,
         unstagedFiles: unstaged,
@@ -117,10 +154,20 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
     }
   },
 
+  fetchRemotes: async (path?: string) => {
+    try {
+      const remotes = await gitService.getRemotes(path);
+      set({ remotes });
+    } catch (err: any) {
+      set({ error: err.message || 'Failed to fetch remotes' });
+    }
+  },
+
   refresh: async (path?: string) => {
     await Promise.allSettled([
       get().fetchStatus(path),
       get().fetchBranches(path),
+      get().fetchRemotes(path),
       get().fetchLog(50, path),
     ]);
   },
@@ -273,5 +320,106 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
       diffModified: '',
       diffRaw: '',
     });
+  },
+
+  openCloneModal: () => set({ isCloneModalOpen: true }),
+  closeCloneModal: () => set({ isCloneModalOpen: false }),
+  openRemoteModal: () => set({ isRemoteModalOpen: true }),
+  closeRemoteModal: () => set({ isRemoteModalOpen: false }),
+
+  push: async (remote = 'origin', branch, path) => {
+    try {
+      set({ isSyncing: true, syncMessage: `Pushing to ${remote}...`, error: null });
+      await gitService.push(remote, branch || get().branch, path);
+      await get().refresh(path);
+      set({ isSyncing: false, syncMessage: null });
+      return true;
+    } catch (err: any) {
+      set({ isSyncing: false, syncMessage: null, error: err.message || 'Push failed' });
+      return false;
+    }
+  },
+
+  pull: async (remote = 'origin', branch, path) => {
+    try {
+      set({ isSyncing: true, syncMessage: `Pulling from ${remote}...`, error: null });
+      await gitService.pull(remote, branch || get().branch, path);
+      await useFileSystemStore.getState().loadTree();
+      await get().refresh(path);
+      set({ isSyncing: false, syncMessage: null });
+      return true;
+    } catch (err: any) {
+      set({ isSyncing: false, syncMessage: null, error: err.message || 'Pull failed' });
+      return false;
+    }
+  },
+
+  fetchRemote: async (remote = 'origin', path) => {
+    try {
+      set({ isSyncing: true, syncMessage: `Fetching from ${remote}...`, error: null });
+      await gitService.fetchRemote(remote, path);
+      await get().refresh(path);
+      set({ isSyncing: false, syncMessage: null });
+      return true;
+    } catch (err: any) {
+      set({ isSyncing: false, syncMessage: null, error: err.message || 'Fetch failed' });
+      return false;
+    }
+  },
+
+  sync: async (remote = 'origin', branch, path) => {
+    const pulled = await get().pull(remote, branch, path);
+    if (!pulled) return false;
+    return await get().push(remote, branch, path);
+  },
+
+  addRemote: async (name, url, path) => {
+    try {
+      set({ isLoading: true, error: null });
+      await gitService.addRemote(name, url, path);
+      await get().fetchRemotes(path);
+      set({ isLoading: false });
+      return true;
+    } catch (err: any) {
+      set({ isLoading: false, error: err.message || 'Failed to add remote' });
+      return false;
+    }
+  },
+
+  removeRemote: async (name, path) => {
+    try {
+      set({ isLoading: true, error: null });
+      await gitService.removeRemote(name, path);
+      await get().fetchRemotes(path);
+      set({ isLoading: false });
+      return true;
+    } catch (err: any) {
+      set({ isLoading: false, error: err.message || 'Failed to remove remote' });
+      return false;
+    }
+  },
+
+  cloneRepository: async (url, options) => {
+    try {
+      set({ isSyncing: true, syncMessage: 'Cloning repository...', error: null });
+      if (options?.mode === 'server') {
+        await gitService.clone(url, options.targetPath || '.', {
+          branch: options.branch,
+          depth: options.depth,
+        });
+      } else {
+        await gitService.cloneToFS(url, {
+          branch: options?.branch,
+          depth: options?.depth,
+        });
+      }
+      await useFileSystemStore.getState().loadTree();
+      await get().refresh();
+      set({ isSyncing: false, syncMessage: null, isCloneModalOpen: false });
+      return true;
+    } catch (err: any) {
+      set({ isSyncing: false, syncMessage: null, error: err.message || 'Clone failed' });
+      return false;
+    }
   },
 }));

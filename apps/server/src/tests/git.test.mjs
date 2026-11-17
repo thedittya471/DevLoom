@@ -79,8 +79,29 @@ async function runGitTest() {
     assert.equal(resetStatus.status.find((f) => f.path === 'sample.txt')?.staged, false);
     console.log('✓ Reset verified.');
 
+    // 8. Remote management & local clone/push/pull
+    console.log('[8/8] Testing remote management & local clone...');
+    await gitService.addRemote(testDir, 'upstream', 'https://github.com/example/sample.git');
+    let remotes = await gitService.getRemotes(testDir);
+    assert.ok(remotes.some((r) => r.name === 'upstream'));
+    await gitService.removeRemote(testDir, 'upstream');
+    remotes = await gitService.getRemotes(testDir);
+    assert.ok(!remotes.some((r) => r.name === 'upstream'));
+
+    const cloneTargetDir = path.join(os.tmpdir(), `wce-git-clone-${Date.now()}`);
+    try {
+      const cloneRes = await gitService.clone(testDir, cloneTargetDir);
+      assert.ok(cloneRes.success);
+      const clonedStatus = await gitService.status(cloneTargetDir);
+      assert.ok(clonedStatus.initialized);
+      assert.ok(clonedStatus.remotes.some((r) => r.name === 'origin'));
+      console.log('✓ Clone and remote management verified.');
+    } finally {
+      await fs.rm(cloneTargetDir, { recursive: true, force: true }).catch(() => {});
+    }
+
     console.log('\n==================================');
-    console.log('  COMMIT 24 GIT API VERIFIED      ');
+    console.log('  COMMIT 25 GIT API VERIFIED      ');
     console.log('==================================');
   } finally {
     await fs.rm(testDir, { recursive: true, force: true }).catch(() => {});

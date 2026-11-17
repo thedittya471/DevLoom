@@ -16,11 +16,17 @@ import {
   Code2,
   Download,
   Settings as SettingsIcon,
+  GitBranch,
+  GitFork,
+  CloudUpload,
+  CloudDownload,
+  Globe,
 } from 'lucide-react';
 import { useUIStore } from '../../stores/uiStore';
 import { useEditorStore } from '../../stores/editorStore';
 import { useFileSystemStore } from '../../stores/fileSystemStore';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { useGitStore } from '../../stores/gitStore';
 import { FileIcon } from '../explorer/FileIcon';
 import type { FSNode } from '../../types/fileSystem';
 import { getLanguageFromExt } from '@web-code-editor/shared';
@@ -381,6 +387,101 @@ export const CommandPalette: React.FC = () => {
                       <Download size={14} />
                       <span>File: Export Workspace as ZIP</span>
                     </div>
+                  </Command.Item>
+                </Command.Group>
+
+                <Command.Separator className="my-1 border-t border-vscode-border" />
+
+                <Command.Group heading="Git & Version Control">
+                  <Command.Item
+                    value="Git: Clone Repository from GitHub"
+                    onSelect={() =>
+                      executeAction(() => {
+                        useGitStore.getState().openCloneModal();
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <GitFork size={14} />
+                      <span>Git: Clone Repository...</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Git: Pull Changes from Remote"
+                    onSelect={() =>
+                      executeAction(() => {
+                        useGitStore.getState().pull();
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <CloudDownload size={14} />
+                      <span>Git: Pull</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Git: Push Commits to Remote"
+                    onSelect={() =>
+                      executeAction(() => {
+                        useGitStore.getState().push();
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <CloudUpload size={14} />
+                      <span>Git: Push</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Git: Fetch Remote Changes"
+                    onSelect={() =>
+                      executeAction(() => {
+                        useGitStore.getState().fetchRemote();
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <GitBranch size={14} />
+                      <span>Git: Fetch</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Git: Manage Remotes"
+                    onSelect={() =>
+                      executeAction(() => {
+                        useGitStore.getState().openRemoteModal();
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Globe size={14} />
+                      <span>Git: Manage Remotes...</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Git: Focus on Source Control View"
+                    onSelect={() =>
+                      executeAction(() => {
+                        setSidebarView('git');
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <GitBranch size={14} />
+                      <span>Git: Focus on Source Control View</span>
+                    </div>
+                    <span className="text-[10px] text-vscode-textMuted font-mono">⌃⇧G</span>
                   </Command.Item>
                 </Command.Group>
 

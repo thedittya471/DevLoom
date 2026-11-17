@@ -14,6 +14,14 @@ class FileSystemService {
     this.pfs = this.fs.promises;
   }
 
+  public getFS(): FS {
+    return this.fs;
+  }
+
+  public getPFS(): FS.PromisifiedFS {
+    return this.pfs;
+  }
+
   public async init(): Promise<void> {
     if (this.initialized) return;
     try {

@@ -338,6 +338,29 @@ export class GitService {
     await git.fetch(remote);
     return { success: true };
   }
+
+  async getRemotes(targetPath?: string): Promise<GitRemote[]> {
+    const git = this.getClient(targetPath);
+    const remotes = await git.getRemotes(true).catch(() => []);
+    return remotes.map((r) => ({
+      name: r.name,
+      url: r.refs.fetch || r.refs.push || '',
+      fetchUrl: r.refs.fetch,
+      pushUrl: r.refs.push,
+    }));
+  }
+
+  async addRemote(targetPath: string | undefined, name: string, url: string): Promise<{ success: boolean }> {
+    const git = this.getClient(targetPath);
+    await git.addRemote(name, url);
+    return { success: true };
+  }
+
+  async removeRemote(targetPath: string | undefined, name: string): Promise<{ success: boolean }> {
+    const git = this.getClient(targetPath);
+    await git.removeRemote(name);
+    return { success: true };
+  }
 }
 
 export const gitService = new GitService();
