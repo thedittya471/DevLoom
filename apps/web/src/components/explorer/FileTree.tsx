@@ -9,6 +9,7 @@ import { FileTreeNode } from './FileTreeNode';
 import { FileContextMenu } from './FileContextMenu';
 import { FileTreeContext } from './FileTreeContext';
 import { exportProject, importProject } from '../../services/zipService';
+import { uploadDataTransfer } from '../../services/fileUploadService';
 
 function injectCreatingNode(
   nodes: FSNode[],
@@ -291,17 +292,12 @@ export const FileTree: React.FC = () => {
   }, []);
 
   const handleDrop = useCallback(async (e: React.DragEvent) => {
-    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const file = e.dataTransfer.files[0];
-      if (file.name.endsWith('.zip')) {
-        e.preventDefault();
-        e.stopPropagation();
-        setIsDraggingOver(false);
-        await importProject(file);
-        return;
-      }
-    }
+    e.preventDefault();
+    e.stopPropagation();
     setIsDraggingOver(false);
+    if (e.dataTransfer) {
+      await uploadDataTransfer(e.dataTransfer, '/');
+    }
   }, []);
 
   const contextValue = useMemo(

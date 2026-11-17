@@ -6,6 +6,7 @@ import { FileIcon } from './FileIcon';
 import { FileTreeContext } from './FileTreeContext';
 import { useEditorStore } from '../../stores/editorStore';
 import { useFileSystemStore } from '../../stores/fileSystemStore';
+import { uploadDataTransfer } from '../../services/fileUploadService';
 
 export function FileTreeNode({
   style,
@@ -132,6 +133,19 @@ export function FileTreeNode({
       onDoubleClick={handleDoubleClick}
       onKeyDown={handleKeyDown}
       onContextMenu={(e) => onContextMenu(e, node)}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files') && !node.isLeaf) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
+      onDrop={async (e) => {
+        if (e.dataTransfer.types.includes('Files') && !node.isLeaf) {
+          e.preventDefault();
+          e.stopPropagation();
+          await uploadDataTransfer(e.dataTransfer, node.data.path);
+        }
+      }}
       tabIndex={-1}
     >
       {!node.isLeaf ? (
