@@ -64,6 +64,7 @@ export interface EditorTab {
   path: string;
   name: string;
   language: string;
+  content?: string;
   isModified: boolean;
   isPinned?: boolean;
   cursorPosition?: EditorPosition;

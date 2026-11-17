@@ -33,6 +33,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       path: file.path,
       name: file.name,
       language: file.language || getLanguageFromExt(file.name),
+      content: file.content,
       isModified: false,
     };
 
@@ -70,10 +71,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({ activeTabId: tabId });
   },
 
-  updateFileContent: (tabId: string, _content: string) => {
+  updateFileContent: (tabId: string, content: string) => {
     set((state) => ({
       openTabs: state.openTabs.map((tab) =>
-        tab.id === tabId ? { ...tab, isModified: true } : tab
+        tab.id === tabId ? { ...tab, content, isModified: true } : tab
       ),
     }));
   },
