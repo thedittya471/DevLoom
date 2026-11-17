@@ -70,10 +70,10 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
         ref={menuRef}
         style={{ left: clampedX, top: clampedY }}
         onClick={(e) => e.stopPropagation()}
-        className="fixed w-48 bg-[#252526] border border-[#454545] shadow-2xl rounded text-xs text-[#cccccc] py-1 select-none"
+        className="fixed w-48 bg-vscode-menuBg border border-vscode-menuBorder shadow-2xl rounded text-xs text-vscode-text py-1 select-none"
       >
         <button
-          className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[#094771] hover:text-white text-left transition-colors"
+          className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-vscode-selected hover:text-white text-left transition-colors"
           onClick={() => {
             onNewFile(getTargetParentPath());
             onClose();
@@ -84,7 +84,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
         </button>
 
         <button
-          className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[#094771] hover:text-white text-left transition-colors"
+          className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-vscode-selected hover:text-white text-left transition-colors"
           onClick={() => {
             onNewFolder(getTargetParentPath());
             onClose();
@@ -96,10 +96,10 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
 
         {node && (
           <>
-            <div className="my-1 border-t border-[#454545]" />
+            <div className="my-1 border-t border-vscode-border" />
 
             <button
-              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[#094771] hover:text-white text-left transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-vscode-selected hover:text-white text-left transition-colors"
               onClick={() => {
                 onRename(node);
                 onClose();
@@ -111,7 +111,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
             </button>
 
             <button
-              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[#094771] hover:text-white text-left transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-vscode-selected hover:text-white text-left transition-colors"
               onClick={() => {
                 onDelete(node);
                 onClose();
@@ -121,10 +121,10 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
               <span>Delete</span>
             </button>
 
-            <div className="my-1 border-t border-[#454545]" />
+            <div className="my-1 border-t border-vscode-border" />
 
             <button
-              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[#094771] hover:text-white text-left transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-vscode-selected hover:text-white text-left transition-colors"
               onClick={handleCopyPath}
             >
               <Copy size={14} className="shrink-0" />
@@ -132,7 +132,7 @@ export const FileContextMenu: React.FC<FileContextMenuProps> = ({
             </button>
 
             <button
-              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[#094771] hover:text-white text-left transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-vscode-selected hover:text-white text-left transition-colors"
               onClick={handleCopyRelativePath}
             >
               <Copy size={14} className="shrink-0" />

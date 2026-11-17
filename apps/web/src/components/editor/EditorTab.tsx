@@ -52,7 +52,7 @@ export const EditorTab: React.FC<EditorTabProps> = ({ tab, isActive }) => {
       {tab.isModified ? (
         <span
           title="Unsaved changes"
-          className="w-2 h-2 rounded-full bg-white group-hover:hidden shrink-0"
+          className="w-2 h-2 rounded-full bg-vscode-accent group-hover:hidden shrink-0"
         />
       ) : null}
 
@@ -61,7 +61,7 @@ export const EditorTab: React.FC<EditorTabProps> = ({ tab, isActive }) => {
         onClick={handleClose}
         title="Close (Ctrl/Cmd+W)"
         className={cn(
-          'p-0.5 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-white shrink-0 transition-opacity',
+          'p-0.5 rounded hover:bg-vscode-hover text-vscode-textMuted hover:text-vscode-activeText shrink-0 transition-opacity',
           tab.isModified
             ? 'hidden group-hover:flex items-center justify-center'
             : 'opacity-0 group-hover:opacity-100 flex items-center justify-center'

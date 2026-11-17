@@ -7,6 +7,40 @@ import { useSettingsStore } from '../../stores/settingsStore';
 import { debounce, getLanguageFromExt } from '@web-code-editor/shared';
 import { Code2, FilePlus, Command } from 'lucide-react';
 
+const registerMidnightTheme = (monaco: Monaco) => {
+  monaco.editor.defineTheme('midnight', {
+    base: 'vs-dark',
+    inherit: true,
+    rules: [
+      { token: 'comment', foreground: '5c6b82', fontStyle: 'italic' },
+      { token: 'keyword', foreground: 'c084fc', fontStyle: 'bold' },
+      { token: 'identifier', foreground: 'd8e2f0' },
+      { token: 'string', foreground: '38bdf8' },
+      { token: 'number', foreground: 'f472b6' },
+      { token: 'type', foreground: 'a78bfa' },
+      { token: 'function', foreground: '60a5fa' },
+      { token: 'variable', foreground: 'e2e8f0' },
+      { token: 'delimiter', foreground: '94a3b8' },
+      { token: 'tag', foreground: 'f43f5e' },
+      { token: 'attribute.name', foreground: 'c084fc' },
+      { token: 'attribute.value', foreground: '38bdf8' },
+    ],
+    colors: {
+      'editor.background': '#0f141c',
+      'editor.foreground': '#d8e2f0',
+      'editorLineNumber.foreground': '#3b4a63',
+      'editorLineNumber.activeForeground': '#a78bfa',
+      'editorCursor.foreground': '#a78bfa',
+      'editor.selectionBackground': '#4338ca55',
+      'editor.inactiveSelectionBackground': '#4338ca25',
+      'editor.lineHighlightBackground': '#182030',
+      'editorGutter.background': '#0f141c',
+      'editorIndentGuide.background': '#1f293d',
+      'editorIndentGuide.activeBackground': '#374151',
+    },
+  });
+};
+
 export const MonacoEditor: React.FC = () => {
   const { openTabs, activeTabId, updateFileContent, markTabSaved, closeTab, openFile } =
     useEditorStore();
@@ -104,17 +138,7 @@ export const MonacoEditor: React.FC = () => {
     editorRef.current = editor;
     monacoRef.current = monaco;
 
-    monaco.editor.defineTheme('midnight', {
-      base: 'vs-dark',
-      inherit: true,
-      rules: [],
-      colors: {
-        'editor.background': '#0f111a',
-        'editor.foreground': '#d1d5db',
-        'editorLineNumber.foreground': '#4b5563',
-        'editorCursor.foreground': '#80cbc4',
-      },
-    });
+    registerMidnightTheme(monaco);
 
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       handleSave();
@@ -146,6 +170,12 @@ export const MonacoEditor: React.FC = () => {
     if (settings.theme === 'midnight') return 'midnight';
     return 'vs-dark';
   }, [settings.theme]);
+
+  useEffect(() => {
+    if (monacoRef.current) {
+      monacoRef.current.editor.setTheme(monacoTheme);
+    }
+  }, [monacoTheme]);
 
   const editorOptions: monaco.editor.IStandaloneEditorConstructionOptions = useMemo(
     () => ({
@@ -189,7 +219,7 @@ export const MonacoEditor: React.FC = () => {
           </div>
 
           <div>
-            <h2 className="text-xl font-medium tracking-tight text-white mb-1">
+            <h2 className="text-xl font-medium tracking-tight text-vscode-activeText mb-1">
               WebCodeEditor
             </h2>
             <p className="text-xs text-vscode-textMuted">
@@ -204,7 +234,7 @@ export const MonacoEditor: React.FC = () => {
 
             <button
               onClick={handleCreateNewFile}
-              className="w-full flex items-center justify-between px-3 py-2 rounded bg-vscode-tabHover/60 hover:bg-vscode-tabHover text-xs text-vscode-text hover:text-white transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2 rounded bg-vscode-tabHover/60 hover:bg-vscode-tabHover text-xs text-vscode-text hover:text-vscode-activeText transition-colors"
             >
               <div className="flex items-center gap-2">
                 <FilePlus size={14} className="text-vscode-accent" />
@@ -255,6 +285,7 @@ export const MonacoEditor: React.FC = () => {
           language={language}
           value={content}
           onChange={handleChange}
+          beforeMount={registerMidnightTheme}
           onMount={handleMount}
           options={editorOptions}
           loading={

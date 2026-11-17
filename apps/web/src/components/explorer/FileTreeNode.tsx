@@ -48,7 +48,9 @@ export function FileTreeNode({
 
   let rowBg = 'hover:bg-vscode-hover/60 text-vscode-text';
   if (node.isSelected) {
-    rowBg = node.isFocused ? 'bg-[#094771] text-white' : 'bg-[#37373d] text-white';
+    rowBg = node.isFocused
+      ? 'bg-vscode-selected text-white'
+      : 'bg-vscode-hover text-vscode-text font-medium';
   }
   if (node.willReceiveDrop) {
     rowBg += ' ring-1 ring-vscode-focus bg-vscode-hover';
@@ -69,7 +71,7 @@ export function FileTreeNode({
         <input
           ref={inputRef}
           autoFocus
-          className="bg-[#3c3c3c] text-white border border-[#007acc] outline-none text-xs px-1 py-0.5 rounded w-full"
+          className="bg-vscode-inputBg text-vscode-text border border-vscode-focus outline-none text-xs px-1 py-0.5 rounded w-full"
           placeholder={node.data.type === 'file' ? 'file name' : 'folder name'}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
@@ -107,7 +109,7 @@ export function FileTreeNode({
         <input
           ref={(el) => el && el.focus()}
           defaultValue={node.data.name}
-          className="bg-[#3c3c3c] text-white border border-[#007acc] outline-none text-xs px-1 py-0.5 rounded w-full"
+          className="bg-vscode-inputBg text-vscode-text border border-vscode-focus outline-none text-xs px-1 py-0.5 rounded w-full"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               node.submit(e.currentTarget.value);

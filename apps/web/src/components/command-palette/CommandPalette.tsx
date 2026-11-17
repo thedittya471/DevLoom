@@ -40,6 +40,16 @@ function flattenFiles(nodes: FSNode[]): FSNode[] {
   return result;
 }
 
+const THEMES: Array<{
+  id: 'vs-dark' | 'vs-light' | 'midnight';
+  label: string;
+  desc: string;
+}> = [
+  { id: 'vs-dark', label: 'Dark (Visual Studio)', desc: 'Standard dark theme' },
+  { id: 'vs-light', label: 'Light (Visual Studio)', desc: 'Standard light theme' },
+  { id: 'midnight', label: 'Midnight', desc: 'Deep blue & violet contrast theme' },
+];
+
 export const CommandPalette: React.FC = () => {
   const {
     commandPaletteOpen,
@@ -65,20 +75,22 @@ export const CommandPalette: React.FC = () => {
   const settings = useSettingsStore();
 
   const [search, setSearch] = useState<string>('>');
+  const [paletteView, setPaletteView] = useState<'default' | 'theme'>('default');
 
   useEffect(() => {
     if (commandPaletteOpen) {
       setSearch(commandPaletteInitialFilter || '>');
+      setPaletteView('default');
     }
   }, [commandPaletteOpen, commandPaletteInitialFilter]);
 
   const allFiles = useMemo(() => flattenFiles(fileTree), [fileTree]);
 
   const isCommandMode = search.startsWith('>');
-  const cleanFilter = isCommandMode ? search.slice(1).trimStart() : search;
 
   const handleClose = () => {
     setCommandPaletteOpen(false);
+    setPaletteView('default');
   };
 
   const handleSelectFile = async (file: FSNode) => {
@@ -98,6 +110,11 @@ export const CommandPalette: React.FC = () => {
     action();
   };
 
+  const activeTab = useMemo(
+    () => openTabs.find((t) => t.id === activeTabId),
+    [openTabs, activeTabId]
+  );
+
   if (!commandPaletteOpen) return null;
 
   return (
@@ -106,16 +123,25 @@ export const CommandPalette: React.FC = () => {
       onClick={handleClose}
     >
       <div
-        className="w-[580px] max-w-[92vw] bg-[#252526] border border-[#454545] rounded-lg shadow-2xl overflow-hidden text-xs text-[#cccccc]"
+        className="w-[580px] max-w-[92vw] bg-vscode-sidebar border border-vscode-border rounded-lg shadow-2xl overflow-hidden text-xs text-vscode-text"
         onClick={(e) => e.stopPropagation()}
       >
         <Command
           className="flex flex-col w-full"
           shouldFilter={true}
           loop
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && paletteView === 'theme') {
+              e.preventDefault();
+              setPaletteView('default');
+              setSearch('>');
+            }
+          }}
         >
-          <div className="flex items-center px-3 border-b border-[#3c3c3c] bg-[#1e1e1e]">
-            {isCommandMode ? (
+          <div className="flex items-center px-3 border-b border-vscode-border bg-vscode-bg">
+            {paletteView === 'theme' ? (
+              <Palette size={14} className="text-vscode-accent shrink-0 mr-2" />
+            ) : isCommandMode ? (
               <ChevronRight size={14} className="text-vscode-accent shrink-0 mr-2" />
             ) : (
               <Search size={14} className="text-vscode-textMuted shrink-0 mr-2" />
@@ -124,32 +150,65 @@ export const CommandPalette: React.FC = () => {
               value={search}
               onValueChange={setSearch}
               placeholder={
-                isCommandMode
+                paletteView === 'theme'
+                  ? 'Select Color Theme (Enter to confirm)...'
+                  : isCommandMode
                   ? 'Type a command to run...'
                   : 'Search files by name (type > for commands)...'
               }
-              className="w-full bg-transparent py-2.5 outline-none text-white text-xs placeholder:text-vscode-textMuted"
+              className="w-full bg-transparent py-2.5 outline-none text-vscode-activeText text-xs placeholder:text-vscode-textMuted"
               autoFocus
             />
           </div>
 
           <Command.List className="max-h-[340px] overflow-y-auto p-1.5 space-y-0.5 outline-none">
             <Command.Empty className="py-8 text-center text-vscode-textMuted text-xs">
-              {isCommandMode ? 'No matching commands found.' : 'No matching files found.'}
+              {paletteView === 'theme'
+                ? 'No matching color themes found.'
+                : isCommandMode
+                ? 'No matching commands found.'
+                : 'No matching files found.'}
             </Command.Empty>
 
-            {!isCommandMode ? (
+            {paletteView === 'theme' ? (
+              <Command.Group heading="Color Themes">
+                {THEMES.map((t) => (
+                  <Command.Item
+                    key={t.id}
+                    value={`Color Theme: ${t.label} ${t.id}`}
+                    onSelect={() => {
+                      settings.updateSettings({ theme: t.id });
+                      handleClose();
+                    }}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Palette size={14} className="text-vscode-accent" />
+                      <span className="font-medium text-vscode-activeText">
+                        {t.label}
+                      </span>
+                      {settings.theme === t.id && (
+                        <span className="text-[10px] text-vscode-accent bg-vscode-accent/15 px-1.5 py-0.5 rounded font-mono">
+                          Active
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-vscode-textMuted">{t.desc}</span>
+                  </Command.Item>
+                ))}
+              </Command.Group>
+            ) : !isCommandMode ? (
               <Command.Group heading="Files">
                 {allFiles.map((file) => (
                   <Command.Item
                     key={file.path}
                     value={`${file.name} ${file.path}`}
                     onSelect={() => handleSelectFile(file)}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2 truncate">
                       <FileIcon name={file.name} size={14} />
-                      <span className="font-medium text-white">{file.name}</span>
+                      <span className="font-medium text-vscode-activeText">{file.name}</span>
                     </div>
                     <span className="text-[11px] text-vscode-textMuted font-mono truncate max-w-[220px]">
                       {file.path}
@@ -163,7 +222,7 @@ export const CommandPalette: React.FC = () => {
                   <Command.Item
                     value="View: Toggle Primary Sidebar"
                     onSelect={() => executeAction(toggleSidebar)}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <SidebarIcon size={14} />
@@ -175,7 +234,7 @@ export const CommandPalette: React.FC = () => {
                   <Command.Item
                     value="View: Toggle Terminal / Panel"
                     onSelect={() => executeAction(togglePanel)}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Terminal size={14} />
@@ -187,7 +246,7 @@ export const CommandPalette: React.FC = () => {
                   <Command.Item
                     value="View: Show Explorer"
                     onSelect={() => executeAction(() => setSidebarView('explorer'))}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <FolderPlus size={14} />
@@ -198,7 +257,7 @@ export const CommandPalette: React.FC = () => {
                   <Command.Item
                     value="View: Show AI Assistant"
                     onSelect={() => executeAction(() => setSidebarView('ai'))}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Code2 size={14} />
@@ -209,7 +268,7 @@ export const CommandPalette: React.FC = () => {
                   <Command.Item
                     value="File: Quick Open File"
                     onSelect={() => setSearch('')}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <FileText size={14} />
@@ -219,7 +278,7 @@ export const CommandPalette: React.FC = () => {
                   </Command.Item>
                 </Command.Group>
 
-                <Command.Separator className="my-1 border-t border-[#3c3c3c]" />
+                <Command.Separator className="my-1 border-t border-vscode-border" />
 
                 <Command.Group heading="File Actions">
                   <Command.Item
@@ -238,7 +297,7 @@ export const CommandPalette: React.FC = () => {
                         }
                       })
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <FilePlus size={14} />
@@ -253,7 +312,7 @@ export const CommandPalette: React.FC = () => {
                         await createFolder('/', 'new-folder');
                       })
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <FolderPlus size={14} />
@@ -265,100 +324,124 @@ export const CommandPalette: React.FC = () => {
                     value="File: Save Current File"
                     onSelect={() =>
                       executeAction(async () => {
-                        const curTab = openTabs.find((t) => t.id === activeTabId);
-                        if (curTab && curTab.content !== undefined) {
-                          await writeFile(curTab.path, curTab.content);
-                          markTabSaved(curTab.id);
+                        if (activeTab) {
+                          await writeFile(activeTab.path, activeTab.content || '');
+                          markTabSaved(activeTab.id);
                         }
                       })
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Save size={14} />
-                      <span>File: Save Current File</span>
+                      <span>File: Save</span>
                     </div>
                     <span className="text-[10px] text-vscode-textMuted font-mono">⌘S</span>
                   </Command.Item>
 
                   <Command.Item
-                    value="File: Export Project as ZIP"
-                    onSelect={() => executeAction(() => exportProject('workspace.zip'))}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Download size={14} />
-                      <span>File: Export Project as ZIP</span>
-                    </div>
-                  </Command.Item>
-
-                  <Command.Item
-                    value="View: Close Active Editor"
+                    value="File: Close Active Editor Tab"
                     onSelect={() =>
                       executeAction(() => {
                         if (activeTabId) closeTab(activeTabId);
                       })
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <X size={14} />
-                      <span>View: Close Active Editor</span>
+                      <span>File: Close Tab</span>
                     </div>
                     <span className="text-[10px] text-vscode-textMuted font-mono">⌘W</span>
                   </Command.Item>
 
                   <Command.Item
-                    value="View: Close All Editors"
+                    value="File: Close All Editor Tabs"
                     onSelect={() => executeAction(closeAllTabs)}
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <X size={14} />
-                      <span>View: Close All Editors</span>
+                      <span>File: Close All Tabs</span>
+                    </div>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="File: Export Workspace as ZIP"
+                    onSelect={() =>
+                      executeAction(async () => {
+                        await exportProject();
+                      })
+                    }
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Download size={14} />
+                      <span>File: Export Workspace as ZIP</span>
                     </div>
                   </Command.Item>
                 </Command.Group>
 
-                <Command.Separator className="my-1 border-t border-[#3c3c3c]" />
+                <Command.Separator className="my-1 border-t border-vscode-border" />
 
                 <Command.Group heading="Preferences">
                   <Command.Item
-                    value="Preferences: Color Theme - Dark (Visual Studio)"
+                    value="Preferences: Color Theme"
+                    onSelect={() => {
+                      setPaletteView('theme');
+                      setSearch('');
+                    }}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Palette size={14} />
+                      <span>Preferences: Color Theme</span>
+                    </div>
+                    <span className="text-[10px] text-vscode-textMuted font-mono">
+                      {settings.theme === 'vs-dark'
+                        ? 'Dark (Visual Studio)'
+                        : settings.theme === 'vs-light'
+                        ? 'Light (Visual Studio)'
+                        : 'Midnight'}
+                    </span>
+                  </Command.Item>
+
+                  <Command.Item
+                    value="Preferences: Color Theme: VS Code Dark"
                     onSelect={() =>
                       executeAction(() => settings.updateSettings({ theme: 'vs-dark' }))
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Palette size={14} />
-                      <span>Preferences: Color Theme - Dark (Visual Studio)</span>
+                      <span>Preferences: Color Theme: VS Code Dark</span>
                     </div>
                   </Command.Item>
 
                   <Command.Item
-                    value="Preferences: Color Theme - Light (Visual Studio)"
+                    value="Preferences: Color Theme: VS Code Light"
                     onSelect={() =>
                       executeAction(() => settings.updateSettings({ theme: 'vs-light' }))
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Palette size={14} />
-                      <span>Preferences: Color Theme - Light (Visual Studio)</span>
+                      <span>Preferences: Color Theme: VS Code Light</span>
                     </div>
                   </Command.Item>
 
                   <Command.Item
-                    value="Preferences: Color Theme - Midnight"
+                    value="Preferences: Color Theme: Midnight"
                     onSelect={() =>
                       executeAction(() => settings.updateSettings({ theme: 'midnight' }))
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Palette size={14} />
-                      <span>Preferences: Color Theme - Midnight</span>
+                      <span>Preferences: Color Theme: Midnight</span>
                     </div>
                   </Command.Item>
 
@@ -369,7 +452,7 @@ export const CommandPalette: React.FC = () => {
                         settings.updateSettings({ fontSize: settings.fontSize + 1 })
                       )
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Type size={14} />
@@ -389,7 +472,7 @@ export const CommandPalette: React.FC = () => {
                         })
                       )
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Type size={14} />
@@ -404,7 +487,7 @@ export const CommandPalette: React.FC = () => {
                         settings.updateSettings({ minimap: !settings.minimap })
                       )
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Eye size={14} />
@@ -424,7 +507,7 @@ export const CommandPalette: React.FC = () => {
                         })
                       )
                     }
-                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-[#094771] data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded cursor-pointer data-[selected=true]:bg-vscode-selected data-[selected=true]:text-white hover:bg-vscode-hover text-vscode-text transition-colors"
                   >
                     <div className="flex items-center gap-2">
                       <Type size={14} />

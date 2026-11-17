@@ -1,7 +1,10 @@
 import { create } from 'zustand';
+import type { EditorSettings } from '@web-code-editor/shared';
+import { useSettingsStore } from './settingsStore';
 
 export type SidebarView = 'explorer' | 'search' | 'git' | 'ai';
 export type PanelTab = 'terminal' | 'output' | 'problems';
+export type Theme = EditorSettings['theme'];
 
 interface UIState {
   sidebarView: SidebarView;
@@ -10,6 +13,7 @@ interface UIState {
   panelTab: PanelTab;
   commandPaletteOpen: boolean;
   commandPaletteInitialFilter: string;
+  theme: Theme;
   setSidebarView: (view: SidebarView) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
@@ -18,6 +22,7 @@ interface UIState {
   setPanelTab: (tab: PanelTab) => void;
   setCommandPaletteOpen: (open: boolean) => void;
   openCommandPalette: (initialFilter?: string) => void;
+  setTheme: (theme: Theme) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -27,6 +32,7 @@ export const useUIStore = create<UIState>((set) => ({
   panelTab: 'terminal',
   commandPaletteOpen: false,
   commandPaletteInitialFilter: '>',
+  theme: useSettingsStore.getState().theme || 'vs-dark',
 
   setSidebarView: (view: SidebarView) => {
     set((state) => {
@@ -64,4 +70,15 @@ export const useUIStore = create<UIState>((set) => ({
   openCommandPalette: (initialFilter: string = '>') => {
     set({ commandPaletteOpen: true, commandPaletteInitialFilter: initialFilter });
   },
+
+  setTheme: (theme: Theme) => {
+    set({ theme });
+    useSettingsStore.getState().updateSettings({ theme });
+  },
 }));
+
+useSettingsStore.subscribe((state) => {
+  if (state.theme !== useUIStore.getState().theme) {
+    useUIStore.setState({ theme: state.theme });
+  }
+});

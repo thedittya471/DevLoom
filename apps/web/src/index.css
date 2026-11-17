@@ -2,8 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme='vs-dark'] {
   color-scheme: dark;
+  --vscode-bg: 30 30 30;
+  --vscode-sidebar: 37 37 38;
+  --vscode-activitybar: 51 51 51;
+  --vscode-editor: 30 30 30;
+  --vscode-tabActive: 30 30 30;
+  --vscode-tabInactive: 45 45 45;
+  --vscode-tabHover: 43 43 43;
+  --vscode-border: 62 62 66;
+  --vscode-text: 204 204 204;
+  --vscode-textMuted: 133 133 133;
+  --vscode-accent: 0 122 204;
+  --vscode-accentHover: 0 98 163;
+  --vscode-hover: 42 45 46;
+  --vscode-selected: 9 71 113;
+  --vscode-statusbar: 0 122 204;
+  --vscode-panel: 24 24 24;
+  --vscode-focus: 0 122 204;
+  --vscode-badge: 0 122 204;
+  --vscode-activeText: 255 255 255;
+  --vscode-inputBg: 60 60 60;
+  --vscode-menuBg: 37 37 38;
+  --vscode-menuBorder: 69 69 69;
+}
+
+[data-theme='vs-light'] {
+  color-scheme: light;
+  --vscode-bg: 255 255 255;
+  --vscode-sidebar: 243 243 243;
+  --vscode-activitybar: 44 44 44;
+  --vscode-editor: 255 255 255;
+  --vscode-tabActive: 255 255 255;
+  --vscode-tabInactive: 236 236 236;
+  --vscode-tabHover: 228 228 228;
+  --vscode-border: 229 229 229;
+  --vscode-text: 51 51 51;
+  --vscode-textMuted: 113 113 113;
+  --vscode-accent: 0 122 204;
+  --vscode-accentHover: 0 90 158;
+  --vscode-hover: 232 232 232;
+  --vscode-selected: 0 96 192;
+  --vscode-statusbar: 0 122 204;
+  --vscode-panel: 248 248 248;
+  --vscode-focus: 0 122 204;
+  --vscode-badge: 0 122 204;
+  --vscode-activeText: 0 0 0;
+  --vscode-inputBg: 255 255 255;
+  --vscode-menuBg: 255 255 255;
+  --vscode-menuBorder: 212 212 212;
+}
+
+[data-theme='midnight'] {
+  color-scheme: dark;
+  --vscode-bg: 15 20 28;
+  --vscode-sidebar: 19 24 36;
+  --vscode-activitybar: 11 14 23;
+  --vscode-editor: 15 20 28;
+  --vscode-tabActive: 15 20 28;
+  --vscode-tabInactive: 23 29 43;
+  --vscode-tabHover: 29 37 55;
+  --vscode-border: 35 43 62;
+  --vscode-text: 216 226 240;
+  --vscode-textMuted: 121 139 165;
+  --vscode-accent: 139 92 246;
+  --vscode-accentHover: 124 58 237;
+  --vscode-hover: 30 38 56;
+  --vscode-selected: 67 56 202;
+  --vscode-statusbar: 109 40 217;
+  --vscode-panel: 13 17 26;
+  --vscode-focus: 139 92 246;
+  --vscode-badge: 124 58 237;
+  --vscode-activeText: 255 255 255;
+  --vscode-inputBg: 24 32 48;
+  --vscode-menuBg: 19 24 36;
+  --vscode-menuBorder: 35 43 62;
 }
 
 * {
@@ -20,11 +95,11 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #424242;
+  background: rgb(var(--vscode-border));
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #4f4f4f;
+  background: rgb(var(--vscode-textMuted));
 }
 
 ::-webkit-scrollbar-corner {
