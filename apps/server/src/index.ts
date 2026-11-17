@@ -29,8 +29,20 @@ const healthResponse = (_req: express.Request, res: express.Response) => {
   });
 };
 
+const serverLogs: Array<{ timestamp: string; level: 'info' | 'warn' | 'error'; message: string }> = [
+  { timestamp: new Date().toISOString(), level: 'info', message: 'WebCodeEditor server initialized' },
+];
+
 app.get('/health', healthResponse);
 app.get('/api/health', healthResponse);
+
+app.get('/api/output', (_req, res) => {
+  res.json({ logs: serverLogs });
+});
+
+app.get('/api/problems', (_req, res) => {
+  res.json({ problems: [] });
+});
 
 app.use(errorHandler);
 

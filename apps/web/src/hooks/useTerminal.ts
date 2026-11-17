@@ -4,6 +4,7 @@ import { FitAddon } from 'xterm-addon-fit';
 import 'xterm/css/xterm.css';
 import { connectTerminal } from '../services/terminalService';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useDiagnosticsStore } from '../stores/diagnosticsStore';
 import type { TerminalSession } from '@web-code-editor/shared';
 
 const getXtermTheme = (theme: string): ITheme => {
@@ -113,6 +114,7 @@ export function useTerminal(session: TerminalSession) {
     const connection = connectTerminal(session.id, {
       onData: (data) => {
         term.write(data);
+        useDiagnosticsStore.getState().parseCompilerOutput(data);
       },
     });
 

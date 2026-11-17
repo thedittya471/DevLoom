@@ -3,7 +3,7 @@ import type { EditorSettings } from '@web-code-editor/shared';
 import { useSettingsStore } from './settingsStore';
 
 export type SidebarView = 'explorer' | 'search' | 'git' | 'ai';
-export type PanelTab = 'terminal' | 'output' | 'problems';
+export type PanelTab = 'terminal' | 'output' | 'problems' | 'debug';
 export type Theme = EditorSettings['theme'];
 
 interface UIState {
