@@ -1,0 +1,57 @@
+import { getLanguageFromExt } from '@web-code-editor/shared';
+
+export { getLanguageFromExt };
+
+export const LANGUAGE_MAP: Record<string, string> = {
+  '.ts': 'typescript',
+  '.tsx': 'typescript',
+  '.d.ts': 'typescript',
+  '.js': 'javascript',
+  '.jsx': 'javascript',
+  '.mjs': 'javascript',
+  '.cjs': 'javascript',
+  '.json': 'json',
+  '.html': 'html',
+  '.htm': 'html',
+  '.css': 'css',
+  '.scss': 'scss',
+  '.sass': 'scss',
+  '.less': 'less',
+  '.md': 'markdown',
+  '.markdown': 'markdown',
+  '.py': 'python',
+  '.pyw': 'python',
+  '.rs': 'rust',
+  '.go': 'go',
+  '.java': 'java',
+  '.c': 'c',
+  '.h': 'c',
+  '.cpp': 'cpp',
+  '.hpp': 'cpp',
+  '.cc': 'cpp',
+  '.cs': 'csharp',
+  '.php': 'php',
+  '.rb': 'ruby',
+  '.sh': 'shell',
+  '.bash': 'shell',
+  '.zsh': 'shell',
+  '.sql': 'sql',
+  '.yaml': 'yaml',
+  '.yml': 'yaml',
+  '.toml': 'toml',
+  '.xml': 'xml',
+  '.svg': 'xml',
+  '.graphql': 'graphql',
+  '.gql': 'graphql',
+  '.lua': 'lua',
+  '.r': 'r',
+  '.swift': 'swift',
+  '.dart': 'dart',
+  '.vue': 'html',
+  '.svelte': 'html',
+  '.wasm': 'wasm',
+};
+
+export function getMonacoLanguage(filePath: string): string {
+  return getLanguageFromExt(filePath);
+}
