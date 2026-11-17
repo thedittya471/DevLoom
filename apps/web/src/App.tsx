@@ -5,6 +5,8 @@ import { Sidebar } from './components/layout/Sidebar';
 import { EditorArea } from './components/layout/EditorArea';
 import { PanelArea } from './components/layout/PanelArea';
 import { Statusbar } from './components/layout/Statusbar';
+import { CommandPalette } from './components/command-palette/CommandPalette';
+import { useKeybindings } from './lib/keybindings';
 import { useUIStore } from './stores/uiStore';
 import { useEditorStore } from './stores/editorStore';
 import { useFileSystemStore } from './stores/fileSystemStore';
@@ -12,6 +14,7 @@ import { useSettingsStore } from './stores/settingsStore';
 import { fileSystemService, fileSystemAdapter } from './services/fileSystem';
 
 export default function App() {
+  useKeybindings();
   const { sidebarOpen, panelOpen } = useUIStore();
   const { openFile } = useEditorStore();
   const { setAdapter, loadTree } = useFileSystemStore();
@@ -83,6 +86,7 @@ export default function App() {
       </div>
 
       <Statusbar />
+      <CommandPalette />
     </div>
   );
 }

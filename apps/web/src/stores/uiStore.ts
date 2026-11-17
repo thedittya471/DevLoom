@@ -9,6 +9,7 @@ interface UIState {
   panelOpen: boolean;
   panelTab: PanelTab;
   commandPaletteOpen: boolean;
+  commandPaletteInitialFilter: string;
   setSidebarView: (view: SidebarView) => void;
   toggleSidebar: () => void;
   setSidebarOpen: (open: boolean) => void;
@@ -16,6 +17,7 @@ interface UIState {
   setPanelOpen: (open: boolean) => void;
   setPanelTab: (tab: PanelTab) => void;
   setCommandPaletteOpen: (open: boolean) => void;
+  openCommandPalette: (initialFilter?: string) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
@@ -24,6 +26,7 @@ export const useUIStore = create<UIState>((set) => ({
   panelOpen: false,
   panelTab: 'terminal',
   commandPaletteOpen: false,
+  commandPaletteInitialFilter: '>',
 
   setSidebarView: (view: SidebarView) => {
     set((state) => {
@@ -56,5 +59,9 @@ export const useUIStore = create<UIState>((set) => ({
 
   setCommandPaletteOpen: (open: boolean) => {
     set({ commandPaletteOpen: open });
+  },
+
+  openCommandPalette: (initialFilter: string = '>') => {
+    set({ commandPaletteOpen: true, commandPaletteInitialFilter: initialFilter });
   },
 }));
