@@ -26,6 +26,7 @@ interface FileSystemState {
   createFolder: (parentPath: string, name: string) => Promise<FSNode | null>;
   deleteNode: (path: string) => Promise<void>;
   renameNode: (path: string, newName: string) => Promise<void>;
+  moveNode: (oldPath: string, targetDirPath: string) => Promise<void>;
   readFile: (path: string) => Promise<string>;
   writeFile: (path: string, content: string) => Promise<void>;
   loadTree: () => Promise<void>;
@@ -139,6 +140,37 @@ export const useFileSystemStore = create<FileSystemState>((set, get) => ({
               name: newName,
               path: newPath,
               language: node.type === 'file' ? getLanguageFromExt(newName) : undefined,
+            };
+          }
+          if (node.path.startsWith(`${oldPath}/`)) {
+            return {
+              ...node,
+              path: node.path.replace(oldPath, newPath),
+            };
+          }
+          return node;
+        }),
+      }));
+    }
+  },
+
+  moveNode: async (oldPath: string, targetDirPath: string) => {
+    const name = getBasename(oldPath);
+    const newPath = joinPaths(targetDirPath, name);
+    if (oldPath === newPath) return;
+    const { adapter, loadTree } = get();
+
+    if (adapter) {
+      await adapter.renameNode(oldPath, newPath);
+      await loadTree();
+    } else {
+      set((state) => ({
+        fileTree: state.fileTree.map((node) => {
+          if (node.path === oldPath) {
+            return {
+              ...node,
+              path: newPath,
+              parentId: targetDirPath === '/' ? null : targetDirPath,
             };
           }
           if (node.path.startsWith(`${oldPath}/`)) {

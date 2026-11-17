@@ -1,10 +1,9 @@
 import { useUIStore } from '../../stores/uiStore';
-import { useFileSystemStore } from '../../stores/fileSystemStore';
-import { MoreHorizontal, RefreshCw } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
+import { FileTree } from '../explorer/FileTree';
 
 export function Sidebar() {
   const { sidebarView } = useUIStore();
-  const { fileTree, loadTree, isLoading } = useFileSystemStore();
 
   const titles = {
     explorer: 'EXPLORER',
@@ -15,18 +14,9 @@ export function Sidebar() {
 
   return (
     <div className="h-full w-full bg-vscode-sidebar flex flex-col select-none overflow-hidden text-vscode-text">
-      <div className="h-9 px-4 flex items-center justify-between border-b border-vscode-border/50 text-xs font-semibold text-vscode-textMuted tracking-wider">
+      <div className="h-9 px-4 flex items-center justify-between border-b border-vscode-border/50 text-xs font-semibold text-vscode-textMuted tracking-wider shrink-0">
         <span>{titles[sidebarView]}</span>
         <div className="flex items-center gap-1">
-          {sidebarView === 'explorer' && (
-            <button
-              onClick={() => loadTree()}
-              title="Refresh Explorer"
-              className="p-1 hover:bg-vscode-hover rounded text-vscode-textMuted hover:text-white transition-colors"
-            >
-              <RefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
-            </button>
-          )}
           <button
             title="More Actions..."
             className="p-1 hover:bg-vscode-hover rounded text-vscode-textMuted hover:text-white transition-colors"
@@ -36,27 +26,11 @@ export function Sidebar() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
-        {sidebarView === 'explorer' && (
-          <div className="p-3 text-xs text-vscode-textMuted">
-            <div className="font-semibold text-vscode-text mb-2 text-[11px]">WORKSPACE</div>
-            {fileTree.length === 0 ? (
-              <div className="py-4 text-center">No files in workspace</div>
-            ) : (
-              <div className="space-y-1">
-                {fileTree.map((node) => (
-                  <div key={node.id} className="flex items-center gap-2 py-0.5 px-1 hover:bg-vscode-hover rounded cursor-pointer">
-                    <span>{node.type === 'directory' ? '📁' : '📄'}</span>
-                    <span className="truncate">{node.name}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
+        {sidebarView === 'explorer' && <FileTree />}
 
         {sidebarView === 'search' && (
-          <div className="p-3 text-xs text-vscode-textMuted">
+          <div className="p-3 text-xs text-vscode-textMuted overflow-y-auto">
             <input
               type="text"
               placeholder="Search across files..."
@@ -66,13 +40,13 @@ export function Sidebar() {
         )}
 
         {sidebarView === 'git' && (
-          <div className="p-3 text-xs text-vscode-textMuted">
+          <div className="p-3 text-xs text-vscode-textMuted overflow-y-auto">
             <div>No changes detected</div>
           </div>
         )}
 
         {sidebarView === 'ai' && (
-          <div className="p-3 text-xs text-vscode-textMuted">
+          <div className="p-3 text-xs text-vscode-textMuted overflow-y-auto">
             <div>AI Assistant ready. Ask a question or generate code.</div>
           </div>
         )}
