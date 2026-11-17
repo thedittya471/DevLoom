@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "test": "node src/tests/server.test.mjs",
+    "test": "node src/tests/server.test.mjs && node src/tests/phase3-integration.test.mjs",
     "start": "node dist/index.js"
   },
   "dependencies": {
