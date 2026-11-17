@@ -9,6 +9,7 @@ import { rateLimiter } from './middleware/rateLimiter.js';
 import { handleTerminalConnection } from './ws/terminalHandler.js';
 import { terminalService } from './services/terminalService.js';
 import { gitRouter } from './routes/git.js';
+import { authRouter } from './routes/auth.js';
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.get('/api/problems', (_req, res) => {
 });
 
 app.use('/api/git', gitRouter);
+app.use('/api/auth', authRouter);
 
 app.use(errorHandler);
 
